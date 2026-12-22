@@ -4,6 +4,8 @@
 
 #include "DebugScreen.h"
 
+#include "Config.h"
+
 static void anim_x_cb(void * var, const int32_t v)
 {
     lv_obj_set_x(static_cast<lv_obj_t *>(var), v);
@@ -41,7 +43,7 @@ DebugScreen::DebugScreen() {
     lv_anim_start(&a);
 
     lv_anim_set_exec_cb(&a, anim_x_cb);
-    lv_anim_set_values(&a, 10, 240);
+    lv_anim_set_values(&a, 10, DISPLAY_WIDTH - 50);
     lv_anim_start(&a);
 }
 

@@ -24,7 +24,7 @@ void LvglDisplayAdapter::init(const uint32_t width, const uint32_t height) {
     display = lv_display_create(width, height);
     lv_display_set_flush_cb(display, onFlush);
 
-    constexpr uint32_t bufferSize = 240 * 240 * sizeof(uint16_t);
+    const uint32_t bufferSize = width * height * sizeof(uint16_t);
     drawBuf1 = static_cast<uint16_t *>(heap_caps_malloc(bufferSize, MALLOC_CAP_SPIRAM));
     drawBuf2 = static_cast<uint16_t *>(heap_caps_malloc(bufferSize, MALLOC_CAP_SPIRAM));
     ASSERT_OR_PANIC(drawBuf1, "LVGL buffer 1 alloc failed");

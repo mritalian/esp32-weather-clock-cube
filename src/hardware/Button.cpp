@@ -1,27 +1,28 @@
 #include "Button.h"
 
+#include <Arduino.h>
 #define BUTTON2_HAS_STD_FUNCTION
 #include <Button2.h>
 
-Button::Button() : button2(new Button2()) {
+#include "FT6336U.h"
+
+Button::Button() : button2(new Button2()),
+                   touch(new FT6336U(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT)) {
     onClick = [] {};
     onLongPress = [] {};
 }
 
 Button::~Button() {
     delete button2;
+    delete touch;
 }
 
 void Button::tick() {
+    // Freenove FNK0104S has a capacitive touch panel (FT6336U) instead of an
+    // ESP32 touch-sensor pad. Any touch acts as a virtual button press.
+    const auto tp = touch->scan();
+    buttonState = tp.touch_count > 0 ? LOW : HIGH;
     button2->loop();
-    if (touchDetected) {
-        touchDetected = false;
-        if (touchInterruptGetLastStatus(TOUCH_PIN)) {
-            buttonState = LOW;
-        } else {
-            buttonState = HIGH;
-        }
-    }
 }
 
 // save function for click event
@@ -33,12 +34,9 @@ void Button::attachLongPressStart(const OnClickEventHandler &newFunction) {
     onLongPress = newFunction;
 }
 
-void gotTouch(void *self) {
-    static_cast<Button *>(self)->touchDetected = true;
-}
-
 void Button::begin() {
-    touchAttachInterruptArg(TOUCH_PIN, gotTouch, this, threshold);
+    touch->begin();
+    buttonState = HIGH;
     button2->setButtonStateFunction([this] { return buttonState; });
     button2->setClickHandler([this](Button2 &) { if (onClick != nullptr) onClick(); });
     button2->setLongClickTime(TOUCH_LONG_PRESS_MS);

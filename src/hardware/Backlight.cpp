@@ -22,7 +22,8 @@ void Backlight::setBrightness(int brt) const {
     }
     brt = constrain(brt, 0, 255);
 #ifndef QEMU_EMULATION
-    ledcWrite(TFT_BL_PWM_CHANNEL, 255 - brt);
+    // Freenove FNK0104S backlight is active HIGH on TFT_BL (GPIO45).
+    ledcWrite(TFT_BL_PWM_CHANNEL, brt);
 #else
     LOG_DEBUG("Backlight set to %d", brt);
 #endif

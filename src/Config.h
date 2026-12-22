@@ -5,13 +5,19 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// Touch button
-#define TOUCH_PIN 9
-#define TOUCH_THRESHOLD 1500
+// Display geometry: Freenove ESP32-S3 Display 4.0" (FNK0104S, ST7796, 320x480)
+#define DISPLAY_WIDTH 320
+#define DISPLAY_HEIGHT 480
+
+// Capacitive touchscreen on Freenove FNK0104S (FT6336U over I2C)
+#define TOUCH_SDA 16
+#define TOUCH_SCL 15
+#define TOUCH_RST 18
+#define TOUCH_INT 17
 #define TOUCH_LONG_PRESS_MS 500
 
-// Backlight configuration
-#define TFT_BL 14
+// Backlight configuration (Freenove FNK0104S backlight is active HIGH on GPIO45)
+#define TFT_BL 45
 #define TFT_BL_PWM_CHANNEL 0
 
 // AP WiFi mode

@@ -65,8 +65,6 @@ void DisplayService::changeScreen(std::unique_ptr<Screen> newScreen, const unsig
     lv_obj_t* scr = currentScreen->root();
     lv_obj_set_flag(scr, LV_OBJ_FLAG_SCROLLABLE, false);
     lv_obj_set_scrollbar_mode(scr, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_set_style_max_height(scr, 240, LV_STATE_ANY);
-    lv_obj_set_style_max_width(scr, 240, LV_STATE_ANY);
     lv_screen_load_anim(scr, LV_SCR_LOAD_ANIM_NONE, 300, 0, true);
 
     screenTimeout = timeoutSec == 0 ? 0 : timeoutSec * 1000UL;
@@ -94,7 +92,7 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
         lastKeepaliveTime = 0;
     });
 
-    lvglAdapter.init(240, 240);
+    lvglAdapter.init(DISPLAY_WIDTH, DISPLAY_HEIGHT);
     lvglAdapter.setOnFlushCallback(std::bind(&IDisplay::push, display, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
 
     backlight.setBrightness(Settings::instance().brightness);

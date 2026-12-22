@@ -17,4 +17,5 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_24_c_array_data.c
   ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_32_c_array_data.c
   ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_30_c_array_data.c
-  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_48_c_array_data.c)
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_48_c_array_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_60_c_array_data.c)

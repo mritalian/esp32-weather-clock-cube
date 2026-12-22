@@ -1,7 +1,17 @@
-# Desk Weather Clock (GeekMagic-S3)
-ESP32-S3 firmware for displaying current time, date, weather, and image notifications from other devices on a 240x240 display.
+# Desk Weather Clock (GeekMagic-S3) — Freenove ESP32-S3 4.0" port
 
-**Built for the [GeekMagic-S3](https://github.com/GeekMagicClock/GeekMagic-S3) bought from AliExpress** (based on `esp32-s3-devkitm-1` with 16MB flash, 8MB PSRAM and a 240x240 TFT display)
+ESP32-S3 firmware for displaying current time, date, weather, and image notifications from other devices on a **Freenove ESP32-S3 Display 4.0" (FNK0104S) — 320×480 ST7796 IPS touchscreen**.
+
+This fork ports [Timschneeb/esp32-weather-clock-cube](https://github.com/Timschneeb/esp32-weather-clock-cube) from the 240×240 GeekMagic-S3 cube to the Freenove 4.0" board:
+
+- **Display**: ST7796, 320×480 portrait, SPI @ 80 MHz, inversion on
+  - MOSI 11, SCLK 12, CS 10, DC 46, RST -1, backlight GPIO 45 (active HIGH PWM)
+- **Touch**: FT6336U capacitive touch over I2C (SDA 16, SCL 15, RST 18, INT 17); tap toggles display sleep
+- **MCU/flash**: ESP32-S3-WROOM-1-N16R8 (16 MB flash, 8 MB OPI PSRAM)
+- **UI**: rebuilt clock/weather layout for 320×480 with a 60 px clock, 48 px temperature/humidity and 28 px min/max labels
+- **Firmware**: full upstream feature set (OpenWeatherMap clock/weather, web UI at `http://<ip>/`, image/message/keepalive HTTP API, OTA update)
+
+The original GeekMagic-S3 240×240 pinout is available in the `upstream` Git remote if needed.
 
 <img src="meta/demo.jpg" width="150" />
 
@@ -17,12 +27,26 @@ ESP32-S3 firmware for displaying current time, date, weather, and image notifica
 
 ## Build
 
-This project is designed to be built using [PlatformIO](https://platformio.org/)
+This project is designed to be built using [PlatformIO](https://platformio.org/):
 
 ```
-pio run -t uploadfs     # Upload SPIFFS flash image
+pio run -t uploadfs     # Upload SPIFFS flash image (web UI, weather icons)
 pio run -t upload       # Upload firmware
 ```
+
+For Freenove FNK0104S via USB-C/esptool, the merged image is produced at
+`.pio/build/esp32-s3-devkitm-1/firmware_merged.bin`:
+
+```
+pio run
+pio run -t uploadfs
+esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 .pio/build/esp32-s3-devkitm-1/firmware_merged.bin
+```
+
+(On Linux make sure your user is in the `dialout` group or has access to
+`/dev/ttyACM0`.) After flashing, connect to the `ESP32_AP` WiFi network
+(password `admin1234`) or configure WiFi via the web UI / NVS; then set city,
+OpenWeatherMap API key and timezone on the web console.
 ### UI development
 
 When adding or changing XML markup files in `lib/gui`, you must re-generate the C sources in that folder using [LVGL-Editor](https://lvgl.io/editor) or their CLI.

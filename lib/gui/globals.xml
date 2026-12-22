@@ -78,6 +78,15 @@
 			symbols="&#xB0;"
 		/>
 		<bin
+			name="montserrat_60_c_array"
+			as_file="false"
+			bpp="2"
+			src_path="fonts/Montserrat_Medium.ttf"
+			size="60"
+			range="0x20-0x7f"
+			symbols="&#xB0;"
+		/>
+		<bin
 			name="montserrat_48_c_array"
 			as_file="false"
 			bpp="2"

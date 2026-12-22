@@ -1,7 +1,7 @@
 <project>
 	<targets>
-		<target name="small">
-			<display width="240" height="240" color_format="rgb565" />
+		<target name="freenove_fnk0104s">
+			<display width="320" height="480" color_format="rgb565" />
 		</target>
 		<target name="hd">
 			<display width="1280" height="720" color_format="rgb565" />

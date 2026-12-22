@@ -65,6 +65,8 @@ lv_font_t * montserrat_30_c_array;
 extern lv_font_t montserrat_30_c_array_data;
 lv_font_t * montserrat_48_c_array;
 extern lv_font_t montserrat_48_c_array_data;
+lv_font_t * montserrat_60_c_array;
+extern lv_font_t montserrat_60_c_array_data;
 
 /*----------------
  * Images
@@ -128,6 +130,8 @@ void gui_init_gen(const char * asset_path)
     montserrat_30_c_array = &montserrat_30_c_array_data;
     /* get font 'montserrat_48_c_array' from a C array */
     montserrat_48_c_array = &montserrat_48_c_array_data;
+    /* get font 'montserrat_60_c_array' from a C array */
+    montserrat_60_c_array = &montserrat_60_c_array_data;
 
 
     /*----------------
@@ -164,6 +168,7 @@ void gui_init_gen(const char * asset_path)
     lv_xml_register_font(NULL, "montserrat_32_c_array", montserrat_32_c_array);
     lv_xml_register_font(NULL, "montserrat_30_c_array", montserrat_30_c_array);
     lv_xml_register_font(NULL, "montserrat_48_c_array", montserrat_48_c_array);
+    lv_xml_register_font(NULL, "montserrat_60_c_array", montserrat_60_c_array);
 
     /* Register subjects */
     lv_xml_register_subject(NULL, "hours", &hours);

@@ -2,6 +2,7 @@
 #define BUTTON_H
 
 class Button2;
+class FT6336U;
 
 #include <functional>
 
@@ -21,11 +22,9 @@ public:
     void attachClick(const OnClickEventHandler &newFunction);
     void attachLongPressStart(const OnClickEventHandler &newFunction);
 
-    bool touchDetected = false;
-
 private:
     Button2* button2;
-    int threshold = TOUCH_THRESHOLD; // ESP32S3
+    FT6336U* touch;
     uint8_t buttonState = 1;
     OnClickEventHandler onClick = nullptr;
     OnClickEventHandler onLongPress = nullptr;

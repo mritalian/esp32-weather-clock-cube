@@ -1,5 +1,7 @@
 #include "ErrorScreen.h"
 
+#include "Config.h"
+
 ErrorScreen::ErrorScreen(const String& message) {
     _screen = lv_obj_create(nullptr);
     lv_obj_set_style_bg_color(_screen, lv_color_hex(0x000000), LV_STATE_DEFAULT);
@@ -12,7 +14,7 @@ ErrorScreen::ErrorScreen(const String& message) {
     lv_obj_t* msg_label = lv_label_create(_screen);
     lv_label_set_long_mode(msg_label, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_style_text_color(msg_label, lv_color_hex(0xFFFFFF), LV_STATE_DEFAULT);
-    lv_obj_set_width(msg_label, 220);
+    lv_obj_set_width(msg_label, DISPLAY_WIDTH - 40);
     lv_label_set_text(msg_label, message.c_str());
     lv_obj_align(msg_label, LV_ALIGN_CENTER, 0, 0);
 }

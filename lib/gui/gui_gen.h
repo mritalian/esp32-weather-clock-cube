@@ -65,6 +65,8 @@ extern lv_font_t * montserrat_30_c_array;
 
 extern lv_font_t * montserrat_48_c_array;
 
+extern lv_font_t * montserrat_60_c_array;
+
 /*----------------
  * Images
  *----------------*/
