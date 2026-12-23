@@ -60,6 +60,10 @@ extern "C" void app_main() {
         DISP_PANIC("PSRAM init failed");
     }
 
+    // Apply the saved timezone immediately so localtime()/night brightness and
+    // the clock display are correct even before the first SNTP sync completes.
+    Environment::setTimezone(Settings::instance().timezone.load());
+
     // Setup time sync & callback for time synchronization
     esp_sntp_set_sync_interval(3600 * 1000); // Sync every hour
     esp_sntp_set_time_sync_notification_cb([](timeval *) {
