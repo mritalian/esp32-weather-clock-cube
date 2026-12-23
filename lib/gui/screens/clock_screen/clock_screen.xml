@@ -34,7 +34,7 @@
 			name="condition_pill"
 			x="18"
 			y="140"
-			width="284"
+			width="230"
 			height="34"
 			style_radius="17"
 			style_bg_color="0x1B2430"
@@ -46,11 +46,34 @@
 			<lv_label
 				name="condition"
 				align="center"
-				width="264"
+				width="210"
 				text="Weather"
 				long_mode="dots"
 				style_text_font="montserrat_semibold_20_c_array"
 				style_text_color="0xCBD5E1"
+				style_text_align="center"
+			/>
+		</lv_obj>
+		<lv_obj
+			name="seconds_pill"
+			x="256"
+			y="140"
+			width="46"
+			height="34"
+			style_radius="17"
+			style_bg_color="0x12301E"
+			style_bg_opa="255"
+			style_border_width="0"
+			style_pad_all="0"
+			scrollable="false"
+		>
+			<lv_label
+				name="seconds"
+				align="center"
+				width="46"
+				text="00"
+				style_text_font="montserrat_bold_28_c_array"
+				style_text_color="0x86EFAC"
 				style_text_align="center"
 			/>
 		</lv_obj>

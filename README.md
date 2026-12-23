@@ -8,7 +8,8 @@ This fork ports [Timschneeb/esp32-weather-clock-cube](https://github.com/Timschn
   - MOSI 11, SCLK 12, CS 10, DC 46, RST -1, backlight GPIO 45 (active HIGH PWM)
 - **Touch**: FT6336U capacitive touch over I2C (SDA 16, SCL 15, RST 18, INT 17); tap toggles display sleep
 - **MCU/flash**: ESP32-S3-WROOM-1-N16R8 (16 MB flash, 8 MB OPI PSRAM)
-- **UI**: rebuilt clock/weather layout for 320×480 with a 60 px clock, 48 px temperature/humidity and 28 px min/max labels; WiFi setup screen with QR code and per-boot random AP password
+- **UI**: rebuilt clock/weather dashboard for 320×480 with a 60 px clock, 48 px temperature/humidity and 28 px min/max labels; WiFi setup screen with QR code and per-boot random AP password; live seconds counter, weather condition/wind/pressure/feels-like stats, swipeable album pages with page dots
+- **Content pages**: 320×480 calendar, Amazon deliveries/Vine, and SPCA bunny pages rendered by `geekmagic-calendar`, uploaded to `/album` and rotated automatically (swipe left/right to browse)
 - **Firmware**: full upstream feature set (OpenWeatherMap clock/weather, web UI at `http://<ip>/`, image/message/keepalive HTTP API, OTA update)
 
 The original GeekMagic-S3 240×240 pinout is available in the `upstream` Git remote if needed.
@@ -25,6 +26,8 @@ The original GeekMagic-S3 240×240 pinout is available in the `upstream` Git rem
 - Web configuration UI: WiFi, weather API key, display settings, etc.
 - Falls back to AP mode if WiFi is not configured or unavailable: the display shows a WiFi join QR code and the `ESP32_AP` password, which is randomly generated on every boot
 - Captive portal: joining the setup AP automatically opens the configuration page on phones and laptops (DNS wildcard + HTTP redirect)
+- Touch gestures: swipe left/right to move between the clock and uploaded content pages; page dots show the current position; auto-rotates every `Display Images (seconds)` interval when content is present
+- Album HTTP API: `POST /album/upload` (multipart field `file`), `GET /album/list`, `GET /album/get?name=...`, `GET /album/delete?name=...`
 
 ## Build
 
