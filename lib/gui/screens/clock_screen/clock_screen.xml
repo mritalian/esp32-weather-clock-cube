@@ -1,10 +1,5 @@
 <screen>
-	<styles>
-		<style name="label_center" text_align="center" text_color="0xFFFFFF" />
-		<style name="stat_label" text_font="montserrat_semibold_14_c_array" text_color="0x8A94A6" text_align="center" />
-		<style name="stat_value" text_font="montserrat_bold_28_c_array" text_color="0xFFFFFF" text_align="center" />
-	</styles>
-	<view width="100%" height="100%" style_bg_color="0x000000" style_bg_opa="255" scrollable="false">
+	<view width="100%" height="100%" style_bg_color="0x000000" style_bg_opa="255" style_pad_all="0" scrollable="false">
 		<lv_label
 			name="city"
 			x="18"
@@ -25,34 +20,16 @@
 			style_text_color="0xCBD5E1"
 			style_text_align="right"
 		/>
-		<row
-			name="time_row"
+		<lv_label
+			name="time"
 			x="0"
 			y="44"
 			width="320"
-			height="72"
-			flex_flow="row"
-			style_flex_main_place="center"
-			style_flex_cross_place="center"
-			style_pad_column="0"
-			style_bg_opa="0"
-			style_border_width="0"
-			style_pad_all="0"
-			scrollable="false"
-		>
-			<lv_label
-				name="time_hours"
-				text="00"
-				style_text_font="montserrat_bold_96_c_array"
-				style_text_color="0xFFFFFF"
-			/>
-			<lv_label
-				name="time_minutes"
-				text=":00"
-				style_text_font="montserrat_bold_96_c_array"
-				style_text_color="0xFFB300"
-			/>
-		</row>
+			text="#FFFFFF 00##FFB300 :00#"
+			recolor="true"
+			style_text_font="montserrat_bold_96_c_array"
+			style_text_align="center"
+		/>
 		<lv_obj
 			name="condition_pill"
 			x="18"
@@ -63,6 +40,7 @@
 			style_bg_color="0x1B2430"
 			style_bg_opa="255"
 			style_border_width="0"
+			style_pad_all="0"
 			scrollable="false"
 		>
 			<lv_label
@@ -76,89 +54,37 @@
 				style_text_align="center"
 			/>
 		</lv_obj>
-		<row
-			name="weather_row"
-			x="0"
-			y="184"
-			width="320"
-			height="136"
-			flex_flow="row"
-			style_flex_main_place="space_between"
-			style_flex_cross_place="center"
-			style_pad_left="20"
-			style_pad_right="20"
-			style_bg_opa="0"
-			style_border_width="0"
-			style_pad_all="0"
-			scrollable="false"
-		>
-			<lv_image
-				name="weather_icon"
-				width="128"
-				height="128"
-				inner_align="center"
-				src="S:/icons/04d.jpg"
-			/>
-			<lv_label
-				name="temperature"
-				text="0.0°"
-				style_text_font="montserrat_bold_56_c_array"
-				style_text_color="0xFFFFFF"
-			/>
-		</row>
-		<row
-			name="stats_row_1"
-			x="0"
-			y="330"
-			width="320"
-			height="50"
-			flex_flow="row"
-			style_flex_main_place="center"
-			style_flex_cross_place="center"
-			style_bg_opa="0"
-			style_border_width="0"
-			style_pad_all="0"
-			scrollable="false"
-		>
-			<column name="humidity_cell" width="106" height="100%" style_bg_opa="0" scrollable="false">
-				<lv_label name="humidity_label" text="HUMIDITY"><style name="stat_label" /></lv_label>
-				<lv_label name="humidity" text="0%" style_text_color="0x4FC3F7"><style name="stat_value" /></lv_label>
-			</column>
-			<column name="feels_cell" width="106" height="100%" style_bg_opa="0" scrollable="false">
-				<lv_label name="feels_label" text="FEELS LIKE"><style name="stat_label" /></lv_label>
-				<lv_label name="feels" text="0.0°"><style name="stat_value" /></lv_label>
-			</column>
-			<column name="wind_cell" width="106" height="100%" style_bg_opa="0" scrollable="false">
-				<lv_label name="wind_label" text="WIND KM/H"><style name="stat_label" /></lv_label>
-				<lv_label name="wind" text="0"><style name="stat_value" /></lv_label>
-			</column>
-		</row>
-		<row
-			name="stats_row_2"
-			x="0"
-			y="394"
-			width="320"
-			height="50"
-			flex_flow="row"
-			style_flex_main_place="center"
-			style_flex_cross_place="center"
-			style_bg_opa="0"
-			style_border_width="0"
-			style_pad_all="0"
-			scrollable="false"
-		>
-			<column name="min_cell" width="106" height="100%" style_bg_opa="0" scrollable="false">
-				<lv_label name="min_label" text="MIN"><style name="stat_label" /></lv_label>
-				<lv_label name="min_temperature" text="0.0°"><style name="stat_value" /></lv_label>
-			</column>
-			<column name="max_cell" width="106" height="100%" style_bg_opa="0" scrollable="false">
-				<lv_label name="max_label" text="MAX"><style name="stat_label" /></lv_label>
-				<lv_label name="max_temperature" text="0.0°"><style name="stat_value" /></lv_label>
-			</column>
-			<column name="pressure_cell" width="106" height="100%" style_bg_opa="0" scrollable="false">
-				<lv_label name="pressure_label" text="PRESSURE"><style name="stat_label" /></lv_label>
-				<lv_label name="pressure" text="0"><style name="stat_value" /></lv_label>
-			</column>
-		</row>
+		<lv_image
+			name="weather_icon"
+			x="20"
+			y="188"
+			width="128"
+			height="128"
+			inner_align="center"
+			src="S:/icons/04d.jpg"
+		/>
+		<lv_label
+			name="temperature"
+			align="top_right"
+			x="-20"
+			y="225"
+			text="0.0°"
+			style_text_font="montserrat_bold_56_c_array"
+			style_text_color="0xFFFFFF"
+		/>
+
+		<lv_label name="humidity_label" x="3" y="332" width="100" text="HUMIDITY" style_text_font="montserrat_semibold_14_c_array" style_text_color="0x8A94A6" style_text_align="center" />
+		<lv_label name="humidity" x="3" y="350" width="100" text="0%" style_text_font="montserrat_bold_28_c_array" style_text_color="0x4FC3F7" style_text_align="center" />
+		<lv_label name="feels_label" x="110" y="332" width="100" text="FEELS LIKE" style_text_font="montserrat_semibold_14_c_array" style_text_color="0x8A94A6" style_text_align="center" />
+		<lv_label name="feels" x="110" y="350" width="100" text="0.0°" style_text_font="montserrat_bold_28_c_array" style_text_color="0xFFFFFF" style_text_align="center" />
+		<lv_label name="wind_label" x="217" y="332" width="100" text="WIND KM/H" style_text_font="montserrat_semibold_14_c_array" style_text_color="0x8A94A6" style_text_align="center" />
+		<lv_label name="wind" x="217" y="350" width="100" text="0" style_text_font="montserrat_bold_28_c_array" style_text_color="0xFFFFFF" style_text_align="center" />
+
+		<lv_label name="min_label" x="3" y="396" width="100" text="MIN" style_text_font="montserrat_semibold_14_c_array" style_text_color="0x8A94A6" style_text_align="center" />
+		<lv_label name="min_temperature" x="3" y="414" width="100" text="0.0°" style_text_font="montserrat_bold_28_c_array" style_text_color="0xFFFFFF" style_text_align="center" />
+		<lv_label name="max_label" x="110" y="396" width="100" text="MAX" style_text_font="montserrat_semibold_14_c_array" style_text_color="0x8A94A6" style_text_align="center" />
+		<lv_label name="max_temperature" x="110" y="414" width="100" text="0.0°" style_text_font="montserrat_bold_28_c_array" style_text_color="0xFFFFFF" style_text_align="center" />
+		<lv_label name="pressure_label" x="217" y="396" width="100" text="PRESSURE" style_text_font="montserrat_semibold_14_c_array" style_text_color="0x8A94A6" style_text_align="center" />
+		<lv_label name="pressure" x="217" y="414" width="100" text="0" style_text_font="montserrat_bold_28_c_array" style_text_color="0xFFFFFF" style_text_align="center" />
 	</view>
 </screen>

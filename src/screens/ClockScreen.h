@@ -14,8 +14,7 @@ public:
 private:
     lv_obj_t *city_label = nullptr;
     lv_obj_t *date_label = nullptr;
-    lv_obj_t *hours_label = nullptr;
-    lv_obj_t *minutes_label = nullptr;
+    lv_obj_t *time_label = nullptr;
     lv_obj_t *condition_pill = nullptr;
     lv_obj_t *condition_label = nullptr;
     lv_obj_t *weather_icon = nullptr;

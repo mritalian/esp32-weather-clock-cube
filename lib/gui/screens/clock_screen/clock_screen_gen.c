@@ -11,80 +11,15 @@
 #include "gui.h"
 
 /**********************
- *   STATIC HELPERS
+ *   STATIC PROTOTYPES
  **********************/
 
-static lv_obj_t * make_transparent_container(lv_obj_t * parent)
-{
-    lv_obj_t * obj = lv_obj_create(parent);
-    lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(obj, 0, 0);
-    lv_obj_set_style_radius(obj, 0, 0);
-    lv_obj_set_style_pad_all(obj, 0, 0);
-    lv_obj_set_flag(obj, LV_OBJ_FLAG_SCROLLABLE, false);
-    return obj;
-}
-
-static lv_obj_t * make_stat_label(lv_obj_t * parent, const char * name, const char * text)
-{
-    lv_obj_t * label = lv_label_create(parent);
-    lv_obj_set_name(label, name);
-    lv_label_set_text(label, text);
-    lv_obj_set_style_text_font(label, montserrat_semibold_14_c_array, 0);
-    lv_obj_set_style_text_color(label, lv_color_hex(0x8A94A6), 0);
-    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-    return label;
-}
-
-static lv_obj_t * make_stat_value(lv_obj_t * parent, const char * name, const char * text, uint32_t color)
-{
-    lv_obj_t * label = lv_label_create(parent);
-    lv_obj_set_name(label, name);
-    lv_label_set_text(label, text);
-    lv_obj_set_style_text_font(label, montserrat_bold_28_c_array, 0);
-    lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
-    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-    return label;
-}
-
-static lv_obj_t * make_stat_cell(lv_obj_t * row, const char * label_name, const char * label_text,
-                                 const char * value_name, const char * value_text, uint32_t value_color)
-{
-    lv_obj_t * cell = make_transparent_container(row);
-    lv_obj_set_size(cell, 106, lv_pct(100));
-    lv_obj_set_flex_flow(cell, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_flex_main_place(cell, LV_FLEX_ALIGN_CENTER, 0);
-    lv_obj_set_style_flex_cross_place(cell, LV_FLEX_ALIGN_CENTER, 0);
-    lv_obj_set_style_pad_row(cell, 2, 0);
-    make_stat_label(cell, label_name, label_text);
-    make_stat_value(cell, value_name, value_text, value_color);
-    return cell;
-}
-
-static lv_obj_t * make_stats_row(lv_obj_t * parent, int32_t y)
-{
-    lv_obj_t * row = make_transparent_container(parent);
-    lv_obj_set_pos(row, 0, y);
-    lv_obj_set_size(row, lv_pct(100), 50);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_style_flex_main_place(row, LV_FLEX_ALIGN_CENTER, 0);
-    lv_obj_set_style_flex_cross_place(row, LV_FLEX_ALIGN_CENTER, 0);
-    return row;
-}
-
-static lv_obj_t * make_stat_divider(lv_obj_t * parent, int32_t x, int32_t y)
-{
-    lv_obj_t * divider = lv_obj_create(parent);
-    lv_obj_set_pos(divider, x, y);
-    lv_obj_set_size(divider, 1, 38);
-    lv_obj_set_style_bg_color(divider, lv_color_hex(0x1F2937), 0);
-    lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_width(divider, 0, 0);
-    lv_obj_set_style_radius(divider, 0, 0);
-    lv_obj_set_style_pad_all(divider, 0, 0);
-    lv_obj_set_flag(divider, LV_OBJ_FLAG_SCROLLABLE, false);
-    return divider;
-}
+static lv_obj_t * make_label(lv_obj_t * parent, const char * name, int32_t x, int32_t y,
+                             int32_t width, const lv_font_t * font, uint32_t color, const char * text);
+static lv_obj_t * make_divider(lv_obj_t * parent, int32_t x, int32_t y);
+static void make_stat_column(lv_obj_t * parent, int32_t center_x, int32_t label_y, int32_t value_y,
+                             const char * label_name, const char * label_text,
+                             const char * value_name, const char * value_text, uint32_t value_color);
 
 /**********************
  *   GLOBAL FUNCTIONS
@@ -112,7 +47,7 @@ lv_obj_t * clock_screen_create(void)
     lv_label_set_text(city, "Montreal");
     lv_obj_set_style_text_font(city, montserrat_semibold_22_c_array, 0);
     lv_obj_set_style_text_color(city, lv_color_hex(0xFFB300), 0);
-    lv_obj_align(city, LV_ALIGN_TOP_LEFT, 18, 14);
+    lv_obj_set_pos(city, 18, 14);
 
     lv_obj_t * date = lv_label_create(screen);
     lv_obj_set_name(date, "date");
@@ -121,35 +56,23 @@ lv_obj_t * clock_screen_create(void)
     lv_obj_set_style_text_font(date, montserrat_semibold_20_c_array, 0);
     lv_obj_set_style_text_color(date, lv_color_hex(0xCBD5E1), 0);
     lv_obj_set_style_text_align(date, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_align(date, LV_ALIGN_TOP_RIGHT, -18, 15);
+    lv_obj_set_pos(date, 172, 15);
 
-    /* Big split-colour clock (HH white, :MM amber) */
-    lv_obj_t * time_row = make_transparent_container(screen);
-    lv_obj_set_name(time_row, "time_row");
-    lv_obj_set_size(time_row, lv_pct(100), 72);
-    lv_obj_align(time_row, LV_ALIGN_TOP_MID, 0, 44);
-    lv_obj_set_flex_flow(time_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_style_flex_main_place(time_row, LV_FLEX_ALIGN_CENTER, 0);
-    lv_obj_set_style_flex_cross_place(time_row, LV_FLEX_ALIGN_CENTER, 0);
-    lv_obj_set_style_pad_column(time_row, 0, 0);
-
-    lv_obj_t * time_hours = lv_label_create(time_row);
-    lv_obj_set_name(time_hours, "time_hours");
-    lv_label_set_text(time_hours, "00");
-    lv_obj_set_style_text_font(time_hours, montserrat_bold_96_c_array, 0);
-    lv_obj_set_style_text_color(time_hours, lv_color_hex(0xFFFFFF), 0);
-
-    lv_obj_t * time_minutes = lv_label_create(time_row);
-    lv_obj_set_name(time_minutes, "time_minutes");
-    lv_label_set_text(time_minutes, ":00");
-    lv_obj_set_style_text_font(time_minutes, montserrat_bold_96_c_array, 0);
-    lv_obj_set_style_text_color(time_minutes, lv_color_hex(0xFFB300), 0);
+    /* Big split-colour clock (hours white, :minutes amber), centred as one label */
+    lv_obj_t * time = lv_label_create(screen);
+    lv_obj_set_name(time, "time");
+    lv_obj_set_width(time, lv_pct(100));
+    lv_obj_set_style_text_align(time, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(time, montserrat_bold_96_c_array, 0);
+    lv_label_set_recolor(time, true);
+    lv_label_set_text(time, "#FFFFFF 00##FFB300 :00#");
+    lv_obj_set_pos(time, 0, 44);
 
     /* Condition pill */
     lv_obj_t * condition_pill = lv_obj_create(screen);
     lv_obj_set_name(condition_pill, "condition_pill");
     lv_obj_set_size(condition_pill, 284, 34);
-    lv_obj_align(condition_pill, LV_ALIGN_TOP_MID, 0, 140);
+    lv_obj_set_pos(condition_pill, 18, 140);
     lv_obj_set_style_bg_color(condition_pill, lv_color_hex(0x1B2430), 0);
     lv_obj_set_style_bg_opa(condition_pill, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(condition_pill, 0, 0);
@@ -165,50 +88,78 @@ lv_obj_t * clock_screen_create(void)
     lv_obj_set_style_text_font(condition, montserrat_semibold_20_c_array, 0);
     lv_obj_set_style_text_color(condition, lv_color_hex(0xCBD5E1), 0);
     lv_obj_set_style_text_align(condition, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(condition);
+    lv_obj_align(condition, LV_ALIGN_CENTER, 0, 0);
 
-    /* Hero row: crisp weather icon + big current temperature */
-    lv_obj_t * weather_row = make_transparent_container(screen);
-    lv_obj_set_name(weather_row, "weather_row");
-    lv_obj_set_size(weather_row, lv_pct(100), 136);
-    lv_obj_align(weather_row, LV_ALIGN_TOP_MID, 0, 184);
-    lv_obj_set_style_pad_left(weather_row, 20, 0);
-    lv_obj_set_style_pad_right(weather_row, 20, 0);
-    lv_obj_set_flex_flow(weather_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_style_flex_main_place(weather_row, LV_FLEX_ALIGN_SPACE_BETWEEN, 0);
-    lv_obj_set_style_flex_cross_place(weather_row, LV_FLEX_ALIGN_CENTER, 0);
-
-    lv_obj_t * weather_icon = lv_image_create(weather_row);
+    /* Hero: crisp weather icon on the left, big temperature right-aligned */
+    lv_obj_t * weather_icon = lv_image_create(screen);
     lv_obj_set_name(weather_icon, "weather_icon");
     lv_obj_set_size(weather_icon, 128, 128);
     lv_image_set_inner_align(weather_icon, LV_IMAGE_ALIGN_CENTER);
     lv_image_set_src(weather_icon, "S:/icons/04d.jpg");
+    lv_obj_set_pos(weather_icon, 20, 188);
 
-    lv_obj_t * temperature = lv_label_create(weather_row);
+    lv_obj_t * temperature = lv_label_create(screen);
     lv_obj_set_name(temperature, "temperature");
     lv_label_set_text(temperature, "0.0°");
     lv_obj_set_style_text_font(temperature, montserrat_bold_56_c_array, 0);
     lv_obj_set_style_text_color(temperature, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_align(temperature, LV_ALIGN_TOP_RIGHT, -20, 225);
 
     /* Stats row 1: humidity / feels-like / wind */
-    lv_obj_t * stats1 = make_stats_row(screen, 330);
-    lv_obj_set_name(stats1, "stats_row_1");
-    make_stat_cell(stats1, "humidity_label", "HUMIDITY", "humidity", "0%", 0x4FC3F7);
-    make_stat_cell(stats1, "feels_label", "FEELS LIKE", "feels", "0.0°", 0xFFFFFF);
-    make_stat_cell(stats1, "wind_label", "WIND KM/H", "wind", "0", 0xFFFFFF);
-    make_stat_divider(screen, 107, 336);
-    make_stat_divider(screen, 213, 336);
+    make_stat_column(screen, 53, 332, 350, "humidity_label", "HUMIDITY", "humidity", "0%", 0x4FC3F7);
+    make_stat_column(screen, 160, 332, 350, "feels_label", "FEELS LIKE", "feels", "0.0°", 0xFFFFFF);
+    make_stat_column(screen, 267, 332, 350, "wind_label", "WIND KM/H", "wind", "0", 0xFFFFFF);
+    make_divider(screen, 107, 336);
+    make_divider(screen, 213, 336);
 
     /* Stats row 2: daily min / max / pressure */
-    lv_obj_t * stats2 = make_stats_row(screen, 394);
-    lv_obj_set_name(stats2, "stats_row_2");
-    make_stat_cell(stats2, "min_label", "MIN", "min_temperature", "0.0°", 0xFFFFFF);
-    make_stat_cell(stats2, "max_label", "MAX", "max_temperature", "0.0°", 0xFFFFFF);
-    make_stat_cell(stats2, "pressure_label", "PRESSURE", "pressure", "0", 0xFFFFFF);
-    make_stat_divider(screen, 107, 400);
-    make_stat_divider(screen, 213, 400);
+    make_stat_column(screen, 53, 396, 414, "min_label", "MIN", "min_temperature", "0.0°", 0xFFFFFF);
+    make_stat_column(screen, 160, 396, 414, "max_label", "MAX", "max_temperature", "0.0°", 0xFFFFFF);
+    make_stat_column(screen, 267, 396, 414, "pressure_label", "PRESSURE", "pressure", "0", 0xFFFFFF);
+    make_divider(screen, 107, 400);
+    make_divider(screen, 213, 400);
 
     LV_TRACE_OBJ_CREATE("finished");
 
     return screen;
+}
+
+/**********************
+ *   STATIC FUNCTIONS
+ **********************/
+
+static lv_obj_t * make_label(lv_obj_t * parent, const char * name, const int32_t x, const int32_t y,
+                             const int32_t width, const lv_font_t * font, const uint32_t color, const char * text)
+{
+    lv_obj_t * label = lv_label_create(parent);
+    lv_obj_set_name(label, name);
+    lv_obj_set_width(label, width);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(label, font, 0);
+    lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
+    lv_label_set_text(label, text);
+    lv_obj_set_pos(label, x, y);
+    return label;
+}
+
+static lv_obj_t * make_divider(lv_obj_t * parent, const int32_t x, const int32_t y)
+{
+    lv_obj_t * divider = lv_obj_create(parent);
+    lv_obj_set_pos(divider, x, y);
+    lv_obj_set_size(divider, 1, 40);
+    lv_obj_set_style_bg_color(divider, lv_color_hex(0x1F2937), 0);
+    lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(divider, 0, 0);
+    lv_obj_set_style_radius(divider, 0, 0);
+    lv_obj_set_style_pad_all(divider, 0, 0);
+    lv_obj_set_flag(divider, LV_OBJ_FLAG_SCROLLABLE, false);
+    return divider;
+}
+
+static void make_stat_column(lv_obj_t * parent, const int32_t center_x, const int32_t label_y,
+                             const int32_t value_y, const char * label_name, const char * label_text,
+                             const char * value_name, const char * value_text, const uint32_t value_color)
+{
+    make_label(parent, label_name, center_x - 50, label_y, 100, montserrat_semibold_14_c_array, 0x8A94A6, label_text);
+    make_label(parent, value_name, center_x - 50, value_y, 100, montserrat_bold_28_c_array, value_color, value_text);
 }

@@ -63,8 +63,7 @@ ClockScreen::ClockScreen() {
 
     city_label = lv_obj_find_by_name(_screen, "city");
     date_label = lv_obj_find_by_name(_screen, "date");
-    hours_label = lv_obj_find_by_name(_screen, "time_hours");
-    minutes_label = lv_obj_find_by_name(_screen, "time_minutes");
+    time_label = lv_obj_find_by_name(_screen, "time");
     condition_pill = lv_obj_find_by_name(_screen, "condition_pill");
     condition_label = lv_obj_find_by_name(_screen, "condition");
     weather_icon = lv_obj_find_by_name(_screen, "weather_icon");
@@ -99,12 +98,8 @@ void ClockScreen::update() {
              daysShort[tm_info->tm_wday], tm_info->tm_mday, monthsShort[tm_info->tm_mon]);
     lv_label_set_text(date_label, dateBuffer);
 
-    // Time
-    char timeBuffer[8];
-    strftime(timeBuffer, sizeof(timeBuffer), "%H", tm_info);
-    lv_label_set_text(hours_label, timeBuffer);
-    strftime(timeBuffer, sizeof(timeBuffer), ":%M", tm_info);
-    lv_label_set_text(minutes_label, timeBuffer);
+    // Time (hours white, :minutes amber via LVGL recolor commands)
+    lv_label_set_text_fmt(time_label, "#FFFFFF %02d##FFB300 :%02d#", tm_info->tm_hour, tm_info->tm_min);
 
     auto &settings = Settings::instance();
 
