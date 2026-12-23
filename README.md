@@ -26,7 +26,10 @@ The original GeekMagic-S3 240×240 pinout is available in the `upstream` Git rem
 - Web configuration UI: WiFi, weather API key, display settings, etc.
 - Falls back to AP mode if WiFi is not configured or unavailable: the display shows a WiFi join QR code and the `ESP32_AP` password, which is randomly generated on every boot
 - Captive portal: joining the setup AP automatically opens the configuration page on phones and laptops (DNS wildcard + HTTP redirect)
-- Touch gestures: swipe left/right to move between the clock and uploaded content pages; page dots show the current position; auto-rotates every `Display Images (seconds)` interval when content is present
+- Touch gestures: swipe left/right to move between the clock and uploaded content pages with slide transitions; page dots show the current position; auto-rotates every `Image / page rotation (seconds)` interval when content is present
+- Night brightness: configurable start/end hours and dim brightness in the web UI; transitions fade smoothly
+- Microphone sound boost: on-board ES8311/MEMS microphone monitors ambient sound and fades brightness up to the configured sound brightness, then fades back down after ~4 s of quiet
+- Diagnostics: `GET /diag` reports heap, microphone RMS/peak and current backlight PWM value
 - Album HTTP API: `POST /album/upload` (multipart field `file`), `GET /album/list`, `GET /album/get?name=...`, `GET /album/delete?name=...`
 
 ## Build

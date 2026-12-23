@@ -1,0 +1,6 @@
+{
+  "name": "es8311",
+  "version": "0.1.0",
+  "description": "ES8311 audio codec driver (Espressif, Apache-2.0)",
+  "build": { "srcDir": "." }
+}

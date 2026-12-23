@@ -14,6 +14,8 @@
 
 #include "Config.h"
 #include "Timezones.h"
+#include "hardware/Backlight.h"
+#include "hardware/Microphone.h"
 #include "services/NetworkService.h"
 #include "Settings.h"
 #include "event/EventBus.h"
@@ -100,6 +102,13 @@ void WebService::onRootRequest(AsyncWebServerRequest *request) {
     html.replace("{{weatherCity}}", htmlEscape(config->weatherCity.load()));
     html.replace("{{timezoneOptions}}", buildTimezoneOptions(config->timezone.load()));
     html.replace("{{brightness}}", String(config->brightness));
+    html.replace("{{nightEnabledChecked}}", config->nightEnabled.load() != 0 ? "checked" : "");
+    html.replace("{{nightStartOptions}}", buildHourOptions(config->nightStart.load()));
+    html.replace("{{nightEndOptions}}", buildHourOptions(config->nightEnd.load()));
+    html.replace("{{nightBright}}", String(config->nightBright.load()));
+    html.replace("{{soundEnabledChecked}}", config->soundEnabled.load() != 0 ? "checked" : "");
+    html.replace("{{soundBright}}", String(config->soundBright.load()));
+    html.replace("{{micSens}}", String(config->micSens.load()));
     html.replace("{{totalBytes}}", String(SPIFFS.totalBytes() / 1024));
     html.replace("{{usedBytes}}", String(SPIFFS.usedBytes() / 1024));
     html.replace("{{freeBytes}}", String((SPIFFS.totalBytes() - SPIFFS.usedBytes()) / 1024));
@@ -178,6 +187,15 @@ void WebService::onSaveRequest(AsyncWebServerRequest *request) const {
         settings->timezone = request->getParam("timezoneName", true)->value();
     }
     settings->brightness = getIntParam(request, "brightness", 0, 0, 255);
+
+    // Night brightness + microphone sound boost
+    settings->nightEnabled = request->hasParam("nightEnabled", true) ? 1 : 0;
+    settings->nightStart = getIntParam(request, "nightStart", settings->nightStart.load(), 0, 23);
+    settings->nightEnd = getIntParam(request, "nightEnd", settings->nightEnd.load(), 0, 23);
+    settings->nightBright = getIntParam(request, "nightBright", settings->nightBright.load(), 0, 255);
+    settings->soundEnabled = request->hasParam("soundEnabled", true) ? 1 : 0;
+    settings->soundBright = getIntParam(request, "soundBright", settings->soundBright.load(), 0, 255);
+    settings->micSens = getIntParam(request, "micSens", settings->micSens.load(), 0, 100);
 
     if (oldTimezone != settings->timezone.load()) {
         // Timezone changed, update system timezone
@@ -402,8 +420,13 @@ void WebService::onKeepAliveRequest(AsyncWebServerRequest *request) {
 
 void WebService::onDiagRequest(AsyncWebServerRequest *request) {
     const auto heap = Diagnostics::collectHeapUsage();
-    request->send(200, "text/plain", heap + "\n");
-    LOG_INFO("%s", heap.c_str());
+    const String diagnostics = heap
+        + "\nMic RMS: " + String(Microphone::rms())
+        + " Peak: " + String(Microphone::peak())
+        + " Available: " + String(Microphone::available() ? "yes" : "no")
+        + "\nBrightness PWM: " + String(Backlight::getBrightness()) + "\n";
+    request->send(200, "text/plain", diagnostics);
+    LOG_INFO("%s", diagnostics.c_str());
     Diagnostics::printGlobalHeapWatermark();
 }
 
@@ -619,6 +642,23 @@ String WebService::htmlEscape(const String& input) {
         }
     }
     return out;
+}
+
+String WebService::buildHourOptions(const int selectedHour) {
+    String options;
+    options.reserve(1200);
+    for (int hour = 0; hour < 24; ++hour) {
+        char label[8];
+        snprintf(label, sizeof(label), "%02d:00", hour);
+        options += "<option value=\"" + String(hour) + "\"";
+        if (hour == selectedHour) {
+            options += " selected";
+        }
+        options += ">";
+        options += label;
+        options += "</option>";
+    }
+    return options;
 }
 
 String WebService::buildTimezoneOptions(const String& current) {

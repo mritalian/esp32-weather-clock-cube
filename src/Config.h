@@ -17,6 +17,14 @@
 #define TOUCH_LONG_PRESS_MS 500
 #define TOUCH_SWIPE_THRESHOLD_PX 40
 
+// Audio: ES8311 codec + on-board MEMS microphone (Freenove FNK0104S)
+#define AUDIO_I2S_MCK 4
+#define AUDIO_I2S_BCK 5
+#define AUDIO_I2S_DIN 6
+#define AUDIO_I2S_WS 7
+#define AUDIO_I2S_DOUT 8
+#define AUDIO_AMP_ENABLE 1
+
 // Backlight configuration (Freenove FNK0104S backlight is active HIGH on GPIO45)
 #define TFT_BL 45
 #define TFT_BL_PWM_CHANNEL 0

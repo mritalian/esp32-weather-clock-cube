@@ -24,7 +24,7 @@
                         Show WiFi password
                     </label>
 
-                    <label for="sec">Display Images (seconds)</label>
+                    <label for="sec">Image / page rotation (seconds)</label>
                     <input type="number" id="sec" name="sec" min="1" value="{{sec}}" required>
 
                     <label for="weatherApiKey">OpenWeatherMap API Key (Free one call API 2.5)</label>
@@ -42,6 +42,40 @@
                     <div class="slider-container">
                         <input type="range" id="brightness" name="brightness" min="0" max="255" value="{{brightness}}" oninput="updateBrightnessOutput(this.value)">
                         <output id="brightnessValue">{{brightness}}</output>
+                    </div>
+
+                    <div class="section-title">Night &amp; Sound</div>
+                    <label class="toggle-row" for="nightEnabled">
+                        <input type="checkbox" id="nightEnabled" name="nightEnabled" value="1" {{nightEnabledChecked}}>
+                        Enable night brightness
+                    </label>
+                    <label for="nightStart">Night starts</label>
+                    <select id="nightStart" name="nightStart">
+                        {{nightStartOptions}}
+                    </select>
+                    <label for="nightEnd">Night ends</label>
+                    <select id="nightEnd" name="nightEnd">
+                        {{nightEndOptions}}
+                    </select>
+                    <label for="nightBright">Night brightness (0-255)</label>
+                    <div class="slider-container">
+                        <input type="range" id="nightBright" name="nightBright" min="0" max="255" value="{{nightBright}}" oninput="updateOutput('nightBrightValue', this.value)">
+                        <output id="nightBrightValue">{{nightBright}}</output>
+                    </div>
+
+                    <label class="toggle-row" for="soundEnabled">
+                        <input type="checkbox" id="soundEnabled" name="soundEnabled" value="1" {{soundEnabledChecked}}>
+                        Enable microphone sound boost
+                    </label>
+                    <label for="soundBright">Sound boost brightness (0-255)</label>
+                    <div class="slider-container">
+                        <input type="range" id="soundBright" name="soundBright" min="0" max="255" value="{{soundBright}}" oninput="updateOutput('soundBrightValue', this.value)">
+                        <output id="soundBrightValue">{{soundBright}}</output>
+                    </div>
+                    <label for="micSens">Microphone sensitivity (0-100)</label>
+                    <div class="slider-container">
+                        <input type="range" id="micSens" name="micSens" min="0" max="100" value="{{micSens}}" oninput="updateOutput('micSensValue', this.value)">
+                        <output id="micSensValue">{{micSens}}</output>
                     </div>
 
                     <div>*To apply WiFi changes, a reboot is required.</div>

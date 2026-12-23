@@ -61,6 +61,7 @@ private:
     static String getCheckedAttribute(bool isChecked);
     static String htmlEscape(const String& input);
     static String buildTimezoneOptions(const String& current);
+    static String buildHourOptions(int selectedHour);
 };
 
 #endif // WEBINTERFACE_H

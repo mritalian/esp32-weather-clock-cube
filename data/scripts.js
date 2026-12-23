@@ -1,6 +1,10 @@
 // Updates the numeric output value for the main brightness slider
 function updateBrightnessOutput(val) {
-  const el = document.getElementById('brightnessValue');
+  updateOutput('brightnessValue', val);
+}
+
+function updateOutput(id, val) {
+  const el = document.getElementById(id);
   if (el) el.textContent = val;
 }
 

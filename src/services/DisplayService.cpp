@@ -5,6 +5,9 @@
 #include <esp_debug_helpers.h>
 #include <HTTPClient.h>
 #include <lvgl.h>
+#include <algorithm>
+#include <cmath>
+#include <ctime>
 #include <memory>
 #include <SPIFFS.h>
 
@@ -60,13 +63,14 @@ DisplayService::~DisplayService() { delete display; }
     }
 }
 
-void DisplayService::changeScreen(std::unique_ptr<Screen> newScreen, const unsigned long timeoutSec) {
+void DisplayService::changeScreen(std::unique_ptr<Screen> newScreen, const unsigned long timeoutSec,
+                                  const lv_screen_load_anim_t anim, const uint32_t animTimeMs) {
     // Old Screen object is implicitly deleted here
     currentScreen = std::move(newScreen);
     lv_obj_t* scr = currentScreen->root();
     lv_obj_set_flag(scr, LV_OBJ_FLAG_SCROLLABLE, false);
     lv_obj_set_scrollbar_mode(scr, LV_SCROLLBAR_MODE_OFF);
-    lv_screen_load_anim(scr, LV_SCR_LOAD_ANIM_NONE, 300, 0, true);
+    lv_screen_load_anim(scr, anim, anim == LV_SCR_LOAD_ANIM_NONE ? 0 : animTimeMs, 0, true);
 
     screenTimeout = timeoutSec == 0 ? 0 : timeoutSec * 1000UL;
     screenSince = millis();
@@ -155,38 +159,41 @@ void DisplayService::updatePageDots() {
     lv_obj_move_foreground(dotsContainer);
 }
 
-void DisplayService::showClockPage() {
+void DisplayService::showClockPage(const lv_screen_load_anim_t anim) {
     currentPage = 0;
     pageMode = true;
-    changeScreen(std::unique_ptr<Screen>(new ClockScreen()), 0);
+    changeScreen(std::unique_ptr<Screen>(new ClockScreen()), 0, anim, 220);
     pageSince = millis();
     updatePageDots();
 }
 
-void DisplayService::showAlbumPage(const size_t page) {
+void DisplayService::showAlbumPage(const size_t page, const lv_screen_load_anim_t anim) {
     if (page < 1 || page > albumPages.size()) {
-        showClockPage();
+        showClockPage(anim);
         return;
     }
     currentPage = page;
     pageMode = true;
     const String path = AlbumStore::pathFor(albumPages[page - 1]);
-    changeScreen(std::unique_ptr<Screen>(new ImageScreen(path, false)), 0);
+    changeScreen(std::unique_ptr<Screen>(new ImageScreen(path, false)), 0, anim, 220);
     pageSince = millis();
     updatePageDots();
 }
 
-void DisplayService::showPage(const size_t page) {
+void DisplayService::showPage(const size_t page, const bool forward, const bool animate) {
     const size_t totalPages = 1 + albumPages.size();
     if (totalPages <= 1) {
         showClockPage();
         return;
     }
     const size_t wrapped = page % totalPages;
+    const lv_screen_load_anim_t anim = animate
+        ? (forward ? LV_SCR_LOAD_ANIM_MOVE_LEFT : LV_SCR_LOAD_ANIM_MOVE_RIGHT)
+        : LV_SCR_LOAD_ANIM_NONE;
     if (wrapped == 0) {
-        showClockPage();
+        showClockPage(anim);
     } else {
-        showAlbumPage(wrapped);
+        showAlbumPage(wrapped, anim);
     }
 }
 
@@ -194,33 +201,114 @@ void DisplayService::advancePage() {
     if (!pageMode || albumPages.empty()) {
         return;
     }
-    showPage((currentPage + 1) % (1 + albumPages.size()));
+    showPage((currentPage + 1) % (1 + albumPages.size()), true, true);
+}
+
+int DisplayService::micThresholdForSensitivity(const int sensitivity) {
+    const int clamped = std::clamp(sensitivity, 0, 100);
+    // Higher sensitivity -> lower raw RMS threshold. Quiet room is typically
+    // tens of RMS units while speech/claps are several hundred to thousands.
+    const float t = static_cast<float>(clamped) / 100.0f;
+    const float threshold = 2000.0f * std::pow(40.0f / 2000.0f, t);
+    return static_cast<int>(threshold);
+}
+
+void DisplayService::updateBrightness() {
+    const unsigned long now = millis();
+    if (lastBrightnessTick == 0 || now < lastBrightnessTick) {
+        lastBrightnessTick = now;
+    }
+    float dt = static_cast<float>(now - lastBrightnessTick) / 1000.0f;
+    if (dt > 0.2f) {
+        dt = 0.2f;
+    }
+    lastBrightnessTick = now;
+
+    int target = 0;
+    if (!Power::isSleeping()) {
+        auto &settings = Settings::instance();
+        const int dayBrightness = std::clamp(settings.brightness.load(), 0, 255);
+        int base = dayBrightness;
+
+        if (settings.nightEnabled.load() != 0) {
+            const time_t nowSec = time(nullptr);
+            if (nowSec > 1000000000) {
+                const tm *tmInfo = localtime(&nowSec);
+                if (tmInfo != nullptr) {
+                    const int start = std::clamp(settings.nightStart.load(), 0, 23);
+                    const int end = std::clamp(settings.nightEnd.load(), 0, 23);
+                    const int hour = tmInfo->tm_hour;
+                    bool isNight = false;
+                    if (start != end) {
+                        isNight = start < end ? (hour >= start && hour < end)
+                                              : (hour >= start || hour < end);
+                    }
+                    if (isNight) {
+                        base = std::clamp(settings.nightBright.load(), 0, 255);
+                    }
+                }
+            }
+        }
+        target = base;
+
+        if (settings.soundEnabled.load() != 0 && microphoneReady) {
+            const int threshold = micThresholdForSensitivity(settings.micSens.load());
+            if (Microphone::rms() >= threshold) {
+                lastSoundTime = now;
+            }
+            constexpr unsigned long SOUND_HOLD_MS = 4000;
+            if (lastSoundTime > 0 && now - lastSoundTime <= SOUND_HOLD_MS) {
+                const int soundBrightness = std::clamp(settings.soundBright.load(), 0, 255);
+                if (soundBrightness > target) {
+                    target = soundBrightness;
+                }
+            }
+        }
+    }
+
+    const float fadeSeconds = target > brightnessCurrent ? 0.30f : 1.20f;
+    const float step = (255.0f / fadeSeconds) * dt;
+    if (brightnessCurrent < static_cast<float>(target)) {
+        brightnessCurrent = std::min(static_cast<float>(target), brightnessCurrent + step);
+    } else if (brightnessCurrent > static_cast<float>(target)) {
+        brightnessCurrent = std::max(static_cast<float>(target), brightnessCurrent - step);
+    }
+
+    const int brt = static_cast<int>(std::lround(brightnessCurrent));
+    if (brt != appliedBrightness) {
+        appliedBrightness = brt;
+        backlight.setBrightness(brt);
+    }
 }
 
 [[noreturn]] void DisplayService::run() {
     button.begin();
+    microphoneReady = microphone.begin();
     button.attachClick([this] {
         power.toggleManualSleep();
         lastKeepaliveTime = 0;
         if (!power.isSleeping()) {
             pageSince = millis();
+            lastBrightnessTick = millis();
         }
     });
     button.attachSwipeLeft([this] {
         if (!power.isSleeping() && pageMode && !albumPages.empty()) {
-            showPage(currentPage + 1);
+            showPage(currentPage + 1, true, true);
         }
     });
     button.attachSwipeRight([this] {
         if (!power.isSleeping() && pageMode && !albumPages.empty()) {
-            showPage(currentPage == 0 ? albumPages.size() : currentPage - 1);
+            showPage(currentPage == 0 ? albumPages.size() : currentPage - 1, false, true);
         }
     });
 
     lvglAdapter.init(DISPLAY_WIDTH, DISPLAY_HEIGHT);
     lvglAdapter.setOnFlushCallback(std::bind(&IDisplay::push, display, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
 
-    backlight.setBrightness(Settings::instance().brightness);
+    brightnessCurrent = 0.0f;
+    appliedBrightness = -1;
+    lastBrightnessTick = millis();
     power.setOnSleepStateChanged(std::bind(&DisplayService::onSleepStateChanged, this, std::placeholders::_1));
 
     dotsContainer = lv_obj_create(lv_layer_top());
@@ -340,7 +428,7 @@ void DisplayService::advancePage() {
                     showOverlay("Data updated", 10000);
                     break;
                 case EventId::CFG_BrightnessUpdated:
-                    backlight.setBrightness(event->to<CFG_BrightnessUpdatedEvent>()->brightness());
+                    // Brightness is recomputed continuously in updateBrightness()
                     break;
                 default:
                     break;
@@ -378,20 +466,26 @@ void DisplayService::advancePage() {
             lastKeepaliveTime = 0;
         }
 
+        updateBrightness();
         lvglAdapter.tick();
         button.tick();
         vTaskDelay((Power::isSleeping() ? 25 : 5) / portTICK_PERIOD_MS);
     }
 }
 
-void DisplayService::onSleepStateChanged(const bool sleeping) const {
-    backlight.setBrightness(Settings::instance().brightness);
+void DisplayService::onSleepStateChanged(const bool sleeping) {
     if (sleeping) {
+        brightnessCurrent = 0.0f;
+        appliedBrightness = 0;
+        backlight.setBrightness(0);
         lv_timer_enable(false);
         lvglAdapter.suspend();
         display->clear();
         LOG_DEBUG("LVGL suspended")
     } else {
+        brightnessCurrent = 0.0f;
+        appliedBrightness = 0;
+        lastBrightnessTick = millis();
         lvglAdapter.resume();
         lv_timer_enable(true);
         LOG_DEBUG("LVGL resumed")

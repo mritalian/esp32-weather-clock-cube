@@ -10,6 +10,7 @@
 #include "hardware/Backlight.h"
 #include "hardware/Button.h"
 #include "hardware/IDisplay.h"
+#include "hardware/Microphone.h"
 #include "lvgl/LvglDisplayAdapter.h"
 #include "screens/Screen.h"
 #include "utils/Macros.h"
@@ -22,28 +23,33 @@ class DisplayService final : public Task<12288, Priority::Normal> {
 public:
     ~DisplayService() override;
     [[noreturn]] void panic(const char* msg, const char* func, int line, const char* file);
-    void changeScreen(std::unique_ptr<Screen> newScreen, unsigned long timeoutSec = 0);
+    void changeScreen(std::unique_ptr<Screen> newScreen, unsigned long timeoutSec = 0,
+                      lv_screen_load_anim_t anim = LV_SCR_LOAD_ANIM_NONE, uint32_t animTimeMs = 0);
     void showOverlay(const String& message, unsigned long duration);
 
 protected:
     [[noreturn]] void run() override;
 
 private:
-    void onSleepStateChanged(bool sleeping) const;
+    void onSleepStateChanged(bool sleeping);
     void displayImageFromAPI(const String &url);
+    void updateBrightness();
+    static int micThresholdForSensitivity(int sensitivity);
 
     void refreshAlbumPages();
     void rebuildPageDots();
     void updatePageDots();
-    void showClockPage();
-    void showAlbumPage(size_t page);
-    void showPage(size_t page);
+    void showClockPage(lv_screen_load_anim_t anim = LV_SCR_LOAD_ANIM_NONE);
+    void showAlbumPage(size_t page, lv_screen_load_anim_t anim = LV_SCR_LOAD_ANIM_NONE);
+    void showPage(size_t page, bool forward = true, bool animate = true);
     void advancePage();
 
     Power power;
     Button button;
     Backlight backlight;
     IDisplay* display;
+    Microphone microphone;
+    bool microphoneReady = false;
 
     LvglDisplayAdapter lvglAdapter;
 
@@ -60,6 +66,11 @@ private:
     unsigned long pageSince = 0;
     lv_obj_t* dotsContainer = nullptr;
     std::vector<lv_obj_t*> pageDots;
+
+    float brightnessCurrent = 0.0f;
+    int appliedBrightness = -1;
+    unsigned long lastBrightnessTick = 0;
+    unsigned long lastSoundTime = 0;
 };
 
 #endif //DISPLAYSERVICE_H

@@ -37,6 +37,13 @@ class Preferences;
     FLOAT(weatherTempMin, 0.0f) \
     FLOAT(weatherTempMax, 0.0f) \
     INT(brightness, 100) \
+    INT(nightEnabled, 1) \
+    INT(nightStart, 22) \
+    INT(nightEnd, 7) \
+    INT(nightBright, 30) \
+    INT(soundEnabled, 1) \
+    INT(soundBright, 200) \
+    INT(micSens, 50) \
     STRING(timezone, "CET-1CEST,M3.5.0,M10.5.0/3")
 
 class Settings {

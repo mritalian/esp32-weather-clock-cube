@@ -74,6 +74,31 @@ input:focus, select:focus {
     height: 18px;
     margin: 0;
 }
+.section-title {
+    margin: 20px 0 8px;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    font-weight: 700;
+    color: #2b6cb0;
+}
+.toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 8px;
+    font-weight: normal;
+    font-size: 15px;
+    color: #4a5568;
+    cursor: pointer;
+}
+.toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+}
+select {
+    appearance: auto;
+}
 input[type="range"] {
     width: 100%;
 }
