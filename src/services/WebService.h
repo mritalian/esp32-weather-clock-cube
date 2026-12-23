@@ -51,6 +51,12 @@ private:
     void onKeepAliveRequest(AsyncWebServerRequest *request);
     void onDiagRequest(AsyncWebServerRequest *request);
 
+    void onAlbumListRequest(AsyncWebServerRequest *request);
+    void onAlbumGetRequest(AsyncWebServerRequest *request);
+    void onAlbumDeleteRequest(AsyncWebServerRequest *request);
+    void onAlbumUploadDone(AsyncWebServerRequest *request);
+    void onAlbumUploadFile(AsyncWebServerRequest *request, const String &filename, size_t index, uint8_t *data, size_t len, bool final);
+
     static String getImagesList();
     static String getCheckedAttribute(bool isChecked);
     static String htmlEscape(const String& input);

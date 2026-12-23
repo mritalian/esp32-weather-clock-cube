@@ -1,10 +1,10 @@
 #ifndef BUTTON_H
 #define BUTTON_H
 
-class Button2;
 class FT6336U;
 
 #include <functional>
+#include <stdint.h>
 
 #include "Config.h"
 
@@ -18,17 +18,31 @@ public:
     void begin();
     void tick();
 
-    // save function for click event
     void attachClick(const OnClickEventHandler &newFunction);
     void attachLongPressStart(const OnClickEventHandler &newFunction);
+    void attachSwipeLeft(const OnClickEventHandler &newFunction);
+    void attachSwipeRight(const OnClickEventHandler &newFunction);
 
 private:
-    Button2* button2;
+    enum class GestureState {
+        Idle,
+        Touching,
+        Swiped,
+        LongPressed,
+    };
+
     FT6336U* touch;
-    uint8_t buttonState = 1;
     OnClickEventHandler onClick = nullptr;
     OnClickEventHandler onLongPress = nullptr;
-};
+    OnClickEventHandler onSwipeLeft = nullptr;
+    OnClickEventHandler onSwipeRight = nullptr;
 
+    GestureState gesture = GestureState::Idle;
+    uint32_t touchStartMs = 0;
+    int16_t startX = 0;
+    int16_t startY = 0;
+    int16_t lastX = 0;
+    int16_t lastY = 0;
+};
 
 #endif // BUTTON_H

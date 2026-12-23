@@ -9,6 +9,7 @@
 #include "FT6336U.h"
 
 #include <Wire.h>
+#include <string.h>
 
 FT6336U::FT6336U(uint8_t rst_n, uint8_t int_n) 
 : rst_n(rst_n), int_n(int_n) {
@@ -216,32 +217,44 @@ uint8_t FT6336U::read_state(void) {
 						//
 						//
 FT6336U_TouchPointType FT6336U::scan(void){
-    touchPoint.touch_count = read_td_status(); 
-
-    if(touchPoint.touch_count == 0) {
-        touchPoint.tp[0].status = release; 
-        touchPoint.tp[1].status = release; 
+    // Read TD_STATUS + both touch points (0x02..0x0C) in one I2C transaction.
+    // Avoids the 10ms delay per register used by readByte(), which otherwise
+    // makes touch polling take ~50ms and hurts gesture responsiveness.
+    uint8_t buf[11] = {};
+    Wire.beginTransmission(I2C_ADDR_FT6336U);
+    Wire.write(FT6336U_ADDR_TD_STATUS);
+    if (Wire.endTransmission(false) != 0) {
+        touchPoint.touch_count = 0;
+        touchPoint.tp[0].status = release;
+        touchPoint.tp[1].status = release;
+        return touchPoint;
     }
-    else if(touchPoint.touch_count == 1) {
-        uint8_t id1 = read_touch1_id(); // id1 = 0 or 1
-        touchPoint.tp[id1].status = (touchPoint.tp[id1].status == release) ? touch : stream; 
-        touchPoint.tp[id1].x = read_touch1_x(); 
-        touchPoint.tp[id1].y = read_touch1_y(); 
-        touchPoint.tp[~id1 & 0x01].status = release; 
-    }
-    else {
-        uint8_t id1 = read_touch1_id(); // id1 = 0 or 1
-        touchPoint.tp[id1].status = (touchPoint.tp[id1].status == release) ? touch : stream; 
-        touchPoint.tp[id1].x = read_touch1_x(); 
-        touchPoint.tp[id1].y = read_touch1_y(); 
-        uint8_t id2 = read_touch2_id(); // id2 = 0 or 1(~id1 & 0x01)
-        touchPoint.tp[id2].status = (touchPoint.tp[id2].status == release) ? touch : stream; 
-        touchPoint.tp[id2].x = read_touch2_x(); 
-        touchPoint.tp[id2].y = read_touch2_y(); 
+    const uint8_t received = Wire.requestFrom(static_cast<uint8_t>(I2C_ADDR_FT6336U), static_cast<uint8_t>(sizeof(buf)));
+    for (uint8_t i = 0; i < received && i < sizeof(buf); ++i) {
+        buf[i] = static_cast<uint8_t>(Wire.read());
     }
 
-    return touchPoint; 
+    touchPoint.touch_count = (received > 0) ? (buf[0] & 0x0F) : 0;
+    if (touchPoint.touch_count == 0 || received < 5) {
+        touchPoint.touch_count = 0;
+        touchPoint.tp[0].status = release;
+        touchPoint.tp[1].status = release;
+        return touchPoint;
+    }
 
+    touchPoint.tp[0].status = (touchPoint.tp[0].status == release) ? touch : stream;
+    touchPoint.tp[0].x = static_cast<uint16_t>(((buf[1] & 0x0f) << 8) | buf[2]);
+    touchPoint.tp[0].y = static_cast<uint16_t>(((buf[3] & 0x0f) << 8) | buf[4]);
+
+    if (touchPoint.touch_count > 1 && received >= 11) {
+        touchPoint.tp[1].status = (touchPoint.tp[1].status == release) ? touch : stream;
+        touchPoint.tp[1].x = static_cast<uint16_t>(((buf[7] & 0x0f) << 8) | buf[8]);
+        touchPoint.tp[1].y = static_cast<uint16_t>(((buf[9] & 0x0f) << 8) | buf[10]);
+    } else if (touchPoint.touch_count == 1) {
+        touchPoint.tp[1].status = release;
+    }
+
+    return touchPoint;
 }
 
 

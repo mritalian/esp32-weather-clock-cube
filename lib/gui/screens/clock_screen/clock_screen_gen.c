@@ -68,10 +68,10 @@ lv_obj_t * clock_screen_create(void)
     lv_label_set_text(time, "#FFFFFF 00##FFB300 :00#");
     lv_obj_set_pos(time, 0, 44);
 
-    /* Condition pill */
+    /* Condition pill + live seconds badge */
     lv_obj_t * condition_pill = lv_obj_create(screen);
     lv_obj_set_name(condition_pill, "condition_pill");
-    lv_obj_set_size(condition_pill, 284, 34);
+    lv_obj_set_size(condition_pill, 230, 34);
     lv_obj_set_pos(condition_pill, 18, 140);
     lv_obj_set_style_bg_color(condition_pill, lv_color_hex(0x1B2430), 0);
     lv_obj_set_style_bg_opa(condition_pill, LV_OPA_COVER, 0);
@@ -82,13 +82,33 @@ lv_obj_t * clock_screen_create(void)
 
     lv_obj_t * condition = lv_label_create(condition_pill);
     lv_obj_set_name(condition, "condition");
-    lv_obj_set_width(condition, 264);
+    lv_obj_set_width(condition, 210);
     lv_label_set_long_mode(condition, LV_LABEL_LONG_MODE_DOTS);
     lv_label_set_text(condition, "Weather");
     lv_obj_set_style_text_font(condition, montserrat_semibold_20_c_array, 0);
     lv_obj_set_style_text_color(condition, lv_color_hex(0xCBD5E1), 0);
     lv_obj_set_style_text_align(condition, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(condition, LV_ALIGN_CENTER, 0, 0);
+
+    lv_obj_t * seconds_pill = lv_obj_create(screen);
+    lv_obj_set_name(seconds_pill, "seconds_pill");
+    lv_obj_set_size(seconds_pill, 46, 34);
+    lv_obj_set_pos(seconds_pill, 256, 140);
+    lv_obj_set_style_bg_color(seconds_pill, lv_color_hex(0x12301E), 0);
+    lv_obj_set_style_bg_opa(seconds_pill, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(seconds_pill, 0, 0);
+    lv_obj_set_style_radius(seconds_pill, 17, 0);
+    lv_obj_set_style_pad_all(seconds_pill, 0, 0);
+    lv_obj_set_flag(seconds_pill, LV_OBJ_FLAG_SCROLLABLE, false);
+
+    lv_obj_t * seconds = lv_label_create(seconds_pill);
+    lv_obj_set_name(seconds, "seconds");
+    lv_obj_set_width(seconds, 46);
+    lv_label_set_text(seconds, "00");
+    lv_obj_set_style_text_font(seconds, montserrat_bold_28_c_array, 0);
+    lv_obj_set_style_text_color(seconds, lv_color_hex(0x86EFAC), 0);
+    lv_obj_set_style_text_align(seconds, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(seconds, LV_ALIGN_CENTER, 0, 0);
 
     /* Hero: crisp weather icon on the left, big temperature right-aligned */
     lv_obj_t * weather_icon = lv_image_create(screen);

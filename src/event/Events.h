@@ -24,6 +24,7 @@ MAKE_NAMED_ENUM_CLASS(EventId,
     API_ShowImageFromUrl,
     API_ShowMessage,
     WEB_ShowLocalImage,
+    WEB_AlbumUpdated,
 
     /* WeatherService */
     WEA_ForecastUpdated,
@@ -59,6 +60,7 @@ REGISTER_EVENT(API_ShowImage, (String, filename));
 REGISTER_EVENT(API_ShowImageFromUrl, (String, url));
 REGISTER_EVENT(API_ShowMessage, (String, message), (unsigned int, duration));
 REGISTER_EVENT(WEB_ShowLocalImage, (String, filename));
+REGISTER_EVENT_NOARGS(WEB_AlbumUpdated);
 
 REGISTER_EVENT_NOARGS(WEA_ForecastUpdated);
 

@@ -18,6 +18,7 @@
 #include "Settings.h"
 #include "event/EventBus.h"
 #include "event/Events.h"
+#include "utils/AlbumStore.h"
 #include "utils/Diagnostics.h"
 #include "utils/Environment.h"
 #include "utils/Macros.h"
@@ -43,6 +44,10 @@ WebService::WebService() : Task(), server(new AsyncWebServer(80)) {
     server->on("/reboot", HTTP_GET, BIND_CB(onRebootRequest));
     server->on("/keepalive", HTTP_GET, BIND_CB(onKeepAliveRequest));
     server->on("/diag", HTTP_GET, BIND_CB(onDiagRequest));
+    server->on("/album/list", HTTP_GET, BIND_CB(onAlbumListRequest));
+    server->on("/album/get", HTTP_GET, BIND_CB(onAlbumGetRequest));
+    server->on("/album/delete", HTTP_GET, BIND_CB(onAlbumDeleteRequest));
+    server->on("/album/upload", HTTP_POST, BIND_CB(onAlbumUploadDone), BIND_UPLOAD_CB(onAlbumUploadFile));
     server->onNotFound(BIND_CB(onNotFoundRequest));
 #undef BIND_UPLOAD_CB
 #undef BIND_CB
@@ -400,6 +405,151 @@ void WebService::onDiagRequest(AsyncWebServerRequest *request) {
     request->send(200, "text/plain", heap + "\n");
     LOG_INFO("%s", heap.c_str());
     Diagnostics::printGlobalHeapWatermark();
+}
+
+void WebService::onAlbumListRequest(AsyncWebServerRequest *request) {
+    String body;
+    for (const String &name : AlbumStore::listFiles()) {
+        body += name;
+        body += "\n";
+    }
+    AsyncWebServerResponse *response = request->beginResponse(200, "text/plain", body);
+    response->addHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+    request->send(response);
+}
+
+void WebService::onAlbumGetRequest(AsyncWebServerRequest *request) {
+    if (!request->hasParam("name")) {
+        request->send(400, "text/plain", "Missing name parameter\n");
+        return;
+    }
+    const String name = AlbumStore::sanitizeName(request->getParam("name")->value());
+    if (name.isEmpty()) {
+        request->send(400, "text/plain", "Invalid name\n");
+        return;
+    }
+    const String path = AlbumStore::pathFor(name);
+    if (!SPIFFS.exists(path)) {
+        request->send(404, "text/plain", "Not found\n");
+        return;
+    }
+    request->send(SPIFFS, path, "image/jpeg");
+}
+
+void WebService::onAlbumDeleteRequest(AsyncWebServerRequest *request) {
+    if (!request->hasParam("name")) {
+        request->send(400, "text/plain", "Missing name parameter\n");
+        return;
+    }
+    const String name = AlbumStore::sanitizeName(request->getParam("name")->value());
+    if (name.isEmpty()) {
+        request->send(400, "text/plain", "Invalid name\n");
+        return;
+    }
+    const String path = AlbumStore::pathFor(name);
+    if (!SPIFFS.exists(path)) {
+        request->send(404, "text/plain", "Not found\n");
+        return;
+    }
+    if (!SPIFFS.remove(path)) {
+        request->send(500, "text/plain", "Delete failed\n");
+        return;
+    }
+    LOG_INFO("Deleted album image %s", name.c_str());
+    EventBus::instance().publish<WEB_AlbumUpdatedEvent>();
+    request->send(200, "text/plain", "OK\n");
+}
+
+void WebService::onAlbumUploadDone(AsyncWebServerRequest *request) {
+    request->send(200, "text/plain", "OK\n");
+}
+
+void WebService::onAlbumUploadFile(AsyncWebServerRequest *request, const String &filename,
+                                   const size_t index, uint8_t *data, const size_t len, const bool final) {
+    constexpr size_t maxUploadSize = 512 * 1024;
+    constexpr size_t preallocSize = 20 * 1024;
+
+    const String safeName = AlbumStore::sanitizeName(filename);
+    if (safeName.isEmpty()) {
+        return;
+    }
+
+    const String key = "album:" + safeName;
+    if (index == 0U) {
+        const auto existing = uploadStates.find(key);
+        if (existing != uploadStates.end()) {
+            if (existing->second.buffer) {
+                heap_caps_free(existing->second.buffer);
+            }
+            uploadStates.erase(existing);
+        }
+
+        const size_t allocSize = len > preallocSize ? len : preallocSize;
+        auto *buffer = static_cast<uint8_t *>(heap_caps_malloc(allocSize, MALLOC_CAP_SPIRAM));
+        if (!buffer) {
+            LOG_ERROR("PSRAM allocation failed for album upload %s", safeName.c_str());
+            return;
+        }
+        UploadState state;
+        state.buffer = buffer;
+        state.size = allocSize;
+        state.offset = 0;
+        state.lastActivityTime = millis();
+        uploadStates.emplace(key, state);
+    } else if (uploadStates.find(key) == uploadStates.end()) {
+        return;
+    }
+
+    auto &state = uploadStates[key];
+    state.lastActivityTime = millis();
+
+    const size_t newTotal = state.offset + len;
+    if (newTotal > maxUploadSize) {
+        LOG_ERROR("Album upload too large: %s", safeName.c_str());
+        heap_caps_free(state.buffer);
+        uploadStates.erase(key);
+        return;
+    }
+    if (newTotal > state.size) {
+        size_t newAlloc = state.size;
+        while (newAlloc < newTotal) {
+            newAlloc += preallocSize;
+        }
+        if (newAlloc > maxUploadSize) {
+            newAlloc = maxUploadSize;
+        }
+        auto *newBuffer = static_cast<uint8_t *>(heap_caps_realloc(state.buffer, newAlloc, MALLOC_CAP_SPIRAM));
+        if (!newBuffer) {
+            heap_caps_free(state.buffer);
+            uploadStates.erase(key);
+            LOG_ERROR("PSRAM reallocation failed for album upload %s", safeName.c_str());
+            return;
+        }
+        state.buffer = newBuffer;
+        state.size = newAlloc;
+    }
+
+    memcpy(state.buffer + state.offset, data, len);
+    state.offset += len;
+
+    if (final) {
+        const String path = AlbumStore::pathFor(safeName);
+        File imgFile = SPIFFS.open(path, "w");
+        if (!imgFile) {
+            LOG_ERROR("Failed to open album file %s for writing", path.c_str());
+        } else {
+            const size_t written = imgFile.write(state.buffer, state.offset);
+            imgFile.close();
+            if (written != state.offset) {
+                LOG_ERROR("Failed to write complete album image %s: %u/%u", path.c_str(), written, state.offset);
+            } else {
+                LOG_INFO("Saved album image %s (%u bytes)", safeName.c_str(), state.offset);
+                EventBus::instance().publish<WEB_AlbumUpdatedEvent>();
+            }
+        }
+        heap_caps_free(state.buffer);
+        uploadStates.erase(key);
+    }
 }
 
 String WebService::getImagesList() {

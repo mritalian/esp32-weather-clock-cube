@@ -20,6 +20,7 @@
 #include "screens/ImageScreen.h"
 #include "screens/Screen.h"
 #include "screens/LoadingScreen.h"
+#include "utils/AlbumStore.h"
 #include "utils/Diagnostics.h"
 #include "utils/Environment.h"
 
@@ -85,11 +86,135 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
     lv_obj_delete_delayed(label, duration);
 }
 
+void DisplayService::refreshAlbumPages() {
+    std::vector<String> pages = AlbumStore::listFiles();
+    bool changed = pages.size() != albumPages.size();
+    if (!changed) {
+        for (size_t i = 0; i < pages.size(); ++i) {
+            if (pages[i] != albumPages[i]) {
+                changed = true;
+                break;
+            }
+        }
+    }
+    if (!changed) {
+        return;
+    }
+    albumPages = std::move(pages);
+    rebuildPageDots();
+}
+
+void DisplayService::rebuildPageDots() {
+    if (!dotsContainer) {
+        return;
+    }
+    for (lv_obj_t* dot : pageDots) {
+        if (dot) {
+            lv_obj_delete(dot);
+        }
+    }
+    pageDots.clear();
+
+    const size_t totalPages = 1 + albumPages.size();
+    for (size_t i = 0; i < totalPages; ++i) {
+        lv_obj_t* dot = lv_obj_create(dotsContainer);
+        lv_obj_set_size(dot, 6, 6);
+        lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(dot, 0, 0);
+        lv_obj_set_style_radius(dot, 3, 0);
+        lv_obj_set_style_pad_all(dot, 0, 0);
+        lv_obj_set_flag(dot, LV_OBJ_FLAG_SCROLLABLE, false);
+        pageDots.push_back(dot);
+    }
+    updatePageDots();
+}
+
+void DisplayService::updatePageDots() {
+    if (!dotsContainer) {
+        return;
+    }
+    if (!pageMode || albumPages.empty() || pageDots.size() != 1 + albumPages.size()) {
+        lv_obj_add_flag(dotsContainer, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+
+    lv_obj_remove_flag(dotsContainer, LV_OBJ_FLAG_HIDDEN);
+    int32_t x = 8;
+    for (size_t i = 0; i < pageDots.size(); ++i) {
+        lv_obj_t* dot = pageDots[i];
+        const bool active = i == currentPage;
+        const int32_t width = active ? 16 : 6;
+        lv_obj_set_size(dot, width, 6);
+        lv_obj_set_pos(dot, x, 5);
+        lv_obj_set_style_bg_color(dot, active ? lv_color_hex(0xFFB300) : lv_color_hex(0x5B6472), 0);
+        x += width + 6;
+    }
+
+    lv_obj_set_size(dotsContainer, (x - 6) + 16, 16);
+    lv_obj_align(dotsContainer, LV_ALIGN_BOTTOM_MID, 0, -8);
+    lv_obj_move_foreground(dotsContainer);
+}
+
+void DisplayService::showClockPage() {
+    currentPage = 0;
+    pageMode = true;
+    changeScreen(std::unique_ptr<Screen>(new ClockScreen()), 0);
+    pageSince = millis();
+    updatePageDots();
+}
+
+void DisplayService::showAlbumPage(const size_t page) {
+    if (page < 1 || page > albumPages.size()) {
+        showClockPage();
+        return;
+    }
+    currentPage = page;
+    pageMode = true;
+    const String path = AlbumStore::pathFor(albumPages[page - 1]);
+    changeScreen(std::unique_ptr<Screen>(new ImageScreen(path, false)), 0);
+    pageSince = millis();
+    updatePageDots();
+}
+
+void DisplayService::showPage(const size_t page) {
+    const size_t totalPages = 1 + albumPages.size();
+    if (totalPages <= 1) {
+        showClockPage();
+        return;
+    }
+    const size_t wrapped = page % totalPages;
+    if (wrapped == 0) {
+        showClockPage();
+    } else {
+        showAlbumPage(wrapped);
+    }
+}
+
+void DisplayService::advancePage() {
+    if (!pageMode || albumPages.empty()) {
+        return;
+    }
+    showPage((currentPage + 1) % (1 + albumPages.size()));
+}
+
 [[noreturn]] void DisplayService::run() {
     button.begin();
     button.attachClick([this] {
         power.toggleManualSleep();
         lastKeepaliveTime = 0;
+        if (!power.isSleeping()) {
+            pageSince = millis();
+        }
+    });
+    button.attachSwipeLeft([this] {
+        if (!power.isSleeping() && pageMode && !albumPages.empty()) {
+            showPage(currentPage + 1);
+        }
+    });
+    button.attachSwipeRight([this] {
+        if (!power.isSleeping() && pageMode && !albumPages.empty()) {
+            showPage(currentPage == 0 ? albumPages.size() : currentPage - 1);
+        }
     });
 
     lvglAdapter.init(DISPLAY_WIDTH, DISPLAY_HEIGHT);
@@ -97,6 +222,15 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
 
     backlight.setBrightness(Settings::instance().brightness);
     power.setOnSleepStateChanged(std::bind(&DisplayService::onSleepStateChanged, this, std::placeholders::_1));
+
+    dotsContainer = lv_obj_create(lv_layer_top());
+    lv_obj_set_style_bg_color(dotsContainer, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_opa(dotsContainer, 160, 0);
+    lv_obj_set_style_border_width(dotsContainer, 0, 0);
+    lv_obj_set_style_radius(dotsContainer, 8, 0);
+    lv_obj_set_style_pad_all(dotsContainer, 0, 0);
+    lv_obj_set_flag(dotsContainer, LV_OBJ_FLAG_SCROLLABLE, false);
+    lv_obj_add_flag(dotsContainer, LV_OBJ_FLAG_HIDDEN);
 
     const QueueHandle_t displayEventQueue = xQueueCreate(32, sizeof(EventPtr*));
     EventBus &eventBus = EventBus::instance();
@@ -107,16 +241,21 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
     eventBus.subscribe(EventId::API_ShowImageFromUrl, displayEventQueue);
     eventBus.subscribe(EventId::API_ShowMessage, displayEventQueue);
     eventBus.subscribe(EventId::WEB_ShowLocalImage, displayEventQueue);
+    eventBus.subscribe(EventId::WEB_AlbumUpdated, displayEventQueue);
     eventBus.subscribe(EventId::CFG_Updated, displayEventQueue);
     eventBus.subscribe(EventId::CFG_BrightnessUpdated, displayEventQueue);
+
+    refreshAlbumPages();
 
     // changeScreen(std::unique_ptr<Screen>(new DebugScreen()), 0);
 
     // Check the current network state instead of relying solely on events, because the
     // network task may already have entered AP mode before we subscribed to the event bus.
     if (NetworkService::isInApMode()) {
+        pageMode = false;
         changeScreen(std::unique_ptr<Screen>(new ApModeScreen()), 0);
     } else if (!NetworkService::isConnected()) {
+        pageMode = false;
         const String savedSsid = Settings::instance().ssid.load();
         if (savedSsid.length() > 0) {
             changeScreen(std::unique_ptr<Screen>(new LoadingScreen("Connecting to\n" + savedSsid + "...")), 0);
@@ -124,23 +263,28 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
             changeScreen(std::unique_ptr<Screen>(new LoadingScreen("Starting WiFi setup...")), 0);
         }
     } else {
-        changeScreen(std::unique_ptr<Screen>(new ClockScreen()), 0);
+        showClockPage();
     }
+    updatePageDots();
 
     for (;;) {
         if (EventPtr event = EventBus::tryReceive(displayEventQueue); event != nullptr) {
             switch (event->id()) {
                 case EventId::NET_ApCreated:
                     // Keep the setup screen visible for as long as the AP is active
+                    pageMode = false;
                     changeScreen(std::unique_ptr<Screen>(new ApModeScreen()), 0);
+                    updatePageDots();
                     break;
                 case EventId::NET_StaConnected:
                     // Wait for SNTP time sync if not done yet
                     if (!Environment::isTimeSynchronized()) {
                         isWaitingForTimeSync = true;
+                        pageMode = false;
                         changeScreen(std::unique_ptr<Screen>(new LoadingScreen("Syncing time...")), 60);
+                        updatePageDots();
                     } else {
-                        changeScreen(std::unique_ptr<Screen>(new ClockScreen()), 0);
+                        showClockPage();
                     }
                     showOverlay("IP: " + String(NetworkService::getStaIpString()), 3000);
                     break;
@@ -155,13 +299,17 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
                         break;
 
                     const auto filename = event->to<API_ShowImageEvent>()->filename();
+                    pageMode = false;
                     changeScreen(std::unique_ptr<Screen>(new ImageScreen(filename, true)), Settings::instance().displayDuration);
+                    updatePageDots();
                     break;
                 }
                 case EventId::API_ShowImageFromUrl:
                     if (!power.isSleeping())
                         break;
 
+                    pageMode = false;
+                    updatePageDots();
                     displayImageFromAPI(event->to<API_ShowImageFromUrlEvent>()->url());
                     break;
                 case EventId::API_ShowMessage: {
@@ -169,6 +317,25 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
                     showOverlay(args->message(), args->duration());
                     break;
                 }
+                case EventId::WEB_AlbumUpdated:
+                    refreshAlbumPages();
+                    if (!pageMode) {
+                        break;
+                    }
+                    if (albumPages.empty()) {
+                        if (currentPage != 0) {
+                            showClockPage();
+                        } else {
+                            updatePageDots();
+                        }
+                    } else if (currentPage > albumPages.size()) {
+                        showClockPage();
+                    } else if (currentPage == 0) {
+                        updatePageDots();
+                    } else {
+                        showAlbumPage(currentPage);
+                    }
+                    break;
                 case EventId::CFG_Updated:
                     showOverlay("Data updated", 10000);
                     break;
@@ -182,18 +349,28 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
 
         if (isWaitingForTimeSync && Environment::isTimeSynchronized()) {
             isWaitingForTimeSync = false;
-            changeScreen(std::unique_ptr<Screen>(new ClockScreen()), 0);
+            showClockPage();
         }
 
         if (currentScreen) {
             if (screenTimeout > 0 && millis() - screenSince > screenTimeout) {
-                changeScreen(std::unique_ptr<Screen>(new ClockScreen()), 0);
+                showClockPage();
                 screenTimeout = 0;
             }
         }
 
         if (currentScreen && !power.isSleeping()) {
             currentScreen->update();
+        }
+
+        if (pageMode && !power.isSleeping() && !albumPages.empty()) {
+            int durationSec = Settings::instance().displayDuration.load();
+            if (durationSec < 3) {
+                durationSec = 3;
+            }
+            if (millis() - pageSince >= static_cast<unsigned long>(durationSec) * 1000UL) {
+                advancePage();
+            }
         }
 
         if (lastKeepaliveTime > 0 && millis() - lastKeepaliveTime > KEEPALIVE_TIMEOUT) {

@@ -3,6 +3,7 @@
 
 #include <lvgl.h>
 #include <memory>
+#include <vector>
 #include <WString.h>
 
 #include "Task.h"
@@ -31,6 +32,14 @@ private:
     void onSleepStateChanged(bool sleeping) const;
     void displayImageFromAPI(const String &url);
 
+    void refreshAlbumPages();
+    void rebuildPageDots();
+    void updatePageDots();
+    void showClockPage();
+    void showAlbumPage(size_t page);
+    void showPage(size_t page);
+    void advancePage();
+
     Power power;
     Button button;
     Backlight backlight;
@@ -44,6 +53,13 @@ private:
     unsigned long lastKeepaliveTime = 0;
     unsigned long screenTimeout = 0;
     unsigned long screenSince = 0;
+
+    std::vector<String> albumPages;
+    size_t currentPage = 0; // 0 = clock, 1..N = album page
+    bool pageMode = false;
+    unsigned long pageSince = 0;
+    lv_obj_t* dotsContainer = nullptr;
+    std::vector<lv_obj_t*> pageDots;
 };
 
 #endif //DISPLAYSERVICE_H

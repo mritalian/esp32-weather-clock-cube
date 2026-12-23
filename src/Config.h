@@ -15,6 +15,7 @@
 #define TOUCH_RST 18
 #define TOUCH_INT 17
 #define TOUCH_LONG_PRESS_MS 500
+#define TOUCH_SWIPE_THRESHOLD_PX 40
 
 // Backlight configuration (Freenove FNK0104S backlight is active HIGH on GPIO45)
 #define TFT_BL 45
