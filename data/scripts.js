@@ -4,6 +4,12 @@ function updateBrightnessOutput(val) {
   if (el) el.textContent = val;
 }
 
+// Shows or hides a password input so it can be checked on mobile devices
+function togglePasswordVisibility(inputId, show) {
+  const input = document.getElementById(inputId);
+  if (input) input.type = show ? 'text' : 'password';
+}
+
 // Enables or disables the auto-brightness fields based on the checkbox
 function toggleAutoBrtFields() {
   const checkbox = document.getElementById("autoBrtEnabled");
