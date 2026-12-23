@@ -42,6 +42,7 @@ WebService::WebService() : Task(), server(new AsyncWebServer(80)) {
     server->on("/reboot", HTTP_GET, BIND_CB(onRebootRequest));
     server->on("/keepalive", HTTP_GET, BIND_CB(onKeepAliveRequest));
     server->on("/diag", HTTP_GET, BIND_CB(onDiagRequest));
+    server->onNotFound(BIND_CB(onNotFoundRequest));
 #undef BIND_UPLOAD_CB
 #undef BIND_CB
 
@@ -105,6 +106,25 @@ void WebService::onRootRequest(AsyncWebServerRequest *request) {
     response->addHeader("Pragma", "no-cache");
     response->addHeader("Expires", "-1");
     request->send(response);
+}
+
+void WebService::onNotFoundRequest(AsyncWebServerRequest *request) const {
+    // Captive portal: while the setup AP is active, redirect any unknown HTTP request
+    // (including OS connectivity probes whose DNS was hijacked to the AP IP) to the web UI.
+    if (NetworkService::isInApMode() && request->method() == HTTP_GET) {
+        String apIp = NetworkService::getApIpString();
+        if (apIp.isEmpty() || apIp == "0.0.0.0") {
+            apIp = "192.168.4.1";
+        }
+        AsyncWebServerResponse *response = request->beginResponse(302);
+        response->addHeader("Location", "http://" + apIp + "/");
+        response->addHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        response->addHeader("Pragma", "no-cache");
+        response->addHeader("Expires", "-1");
+        request->send(response);
+        return;
+    }
+    request->send(404, "text/plain", "Not found\n");
 }
 
 void WebService::onSaveRequest(AsyncWebServerRequest *request) const {

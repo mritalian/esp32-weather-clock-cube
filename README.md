@@ -24,6 +24,7 @@ The original GeekMagic-S3 240×240 pinout is available in the `upstream` Git rem
 - Clock and weather display using OpenWeatherMap API, including temperature, humidity, min/max temperature
 - Web configuration UI: WiFi, weather API key, display settings, etc.
 - Falls back to AP mode if WiFi is not configured or unavailable: the display shows a WiFi join QR code and the `ESP32_AP` password, which is randomly generated on every boot
+- Captive portal: joining the setup AP automatically opens the configuration page on phones and laptops (DNS wildcard + HTTP redirect)
 
 ## Build
 
@@ -47,10 +48,12 @@ esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 .pio/build/esp32-s
 `/dev/ttyACM0`.) After flashing, the board starts the `ESP32_AP` setup hotspot.
 Its 12-character password is randomized on each boot and shown on the display
 together with a scannable WiFi join QR code. Join the network (or scan the QR
-code), open `http://192.168.4.1`, and set your WiFi credentials (2.4 GHz), city,
-OpenWeatherMap API key and timezone, then reboot. While connecting to a saved
-network the display shows its name; if the connection fails it falls back to
-the setup screen with a fresh AP password.
+code); phones and laptops should automatically open the setup page via the
+captive portal, otherwise browse to `http://192.168.4.1`. Set your WiFi
+credentials (2.4 GHz), city, OpenWeatherMap API key and timezone, then reboot.
+While connecting to a saved network the display shows its name; if the
+connection fails it falls back to the setup screen with a fresh AP password.
+
 ### UI development
 
 When adding or changing XML markup files in `lib/gui`, you must re-generate the C sources in that folder using [LVGL-Editor](https://lvgl.io/editor) or their CLI.

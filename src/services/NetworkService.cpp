@@ -4,6 +4,7 @@
 
 #include "NetworkService.h"
 
+#include <DNSServer.h>
 #include <esp_wifi.h>
 #include <esp_event.h>
 #include <esp_netif.h>
@@ -34,6 +35,41 @@ String generateApPassword() {
         password += AP_PASSWORD_ALPHABET[esp_random() % AP_PASSWORD_ALPHABET_SIZE];
     }
     return password;
+}
+
+DNSServer* s_dnsServer = nullptr;
+bool s_dnsServerRunning = false;
+
+IPAddress getApIpAddress() {
+    esp_netif_ip_info_t ip_info = {};
+    esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
+    if (netif != nullptr && esp_netif_get_ip_info(netif, &ip_info) == ESP_OK && ip_info.ip.addr != 0) {
+        return IPAddress(
+            static_cast<uint8_t>(ip4_addr1(&ip_info.ip)),
+            static_cast<uint8_t>(ip4_addr2(&ip_info.ip)),
+            static_cast<uint8_t>(ip4_addr3(&ip_info.ip)),
+            static_cast<uint8_t>(ip4_addr4(&ip_info.ip)));
+    }
+    return IPAddress(192, 168, 4, 1);
+}
+
+void startCaptivePortalDns() {
+    if (s_dnsServer == nullptr) {
+        s_dnsServer = new DNSServer();
+    }
+    const IPAddress apIp = getApIpAddress();
+    s_dnsServerRunning = s_dnsServer->start(53, "*", apIp);
+    if (s_dnsServerRunning) {
+        LOG_INFO("Captive portal DNS started (all domains -> %s)", apIp.toString().c_str());
+    } else {
+        LOG_ERROR("Failed to start captive portal DNS server");
+    }
+}
+
+void processCaptivePortalDns() {
+    if (s_dnsServerRunning && s_dnsServer != nullptr) {
+        s_dnsServer->processNextRequest();
+    }
 }
 }
 
@@ -117,7 +153,13 @@ void NetworkService::ip_event_handler(void* arg, esp_event_base_t event_base, in
 
         if (isInApMode() || isConnected()) {
             wifiConnectAttempts = 0; // Reset on AP mode or successful connection
-            vTaskDelay(pdMS_TO_TICKS(10000));
+            if (isInApMode()) {
+                // Keep the captive-portal DNS responder responsive while the AP is active
+                processCaptivePortalDns();
+                vTaskDelay(pdMS_TO_TICKS(10));
+            } else {
+                vTaskDelay(pdMS_TO_TICKS(10000));
+            }
             continue;
         }
 
@@ -177,6 +219,7 @@ void NetworkService::enterAPMode() {
     ESP_ERROR_CHECK(esp_wifi_start());
     s_isInApMode = true;
     LOG_INFO("AP mode started: SSID=%s (password shown on display)", ssid);
+    startCaptivePortalDns();
     EventBus::instance().publish<NET_ApCreatedEvent>();
 }
 

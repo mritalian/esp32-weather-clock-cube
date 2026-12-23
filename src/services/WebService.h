@@ -34,6 +34,7 @@ private:
     std::map<String, UploadState> uploadStates;
 
     void onRootRequest(AsyncWebServerRequest *request);
+    void onNotFoundRequest(AsyncWebServerRequest *request) const;
     void onSaveRequest(AsyncWebServerRequest *request) const;
     void onUpdateRequest(AsyncWebServerRequest *request);
     void onUpdatePostRequest(AsyncWebServerRequest *request);
