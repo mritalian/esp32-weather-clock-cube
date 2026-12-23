@@ -13,6 +13,7 @@
 #include <algorithm>
 
 #include "Config.h"
+#include "Timezones.h"
 #include "services/NetworkService.h"
 #include "Settings.h"
 #include "event/EventBus.h"
@@ -87,14 +88,12 @@ void WebService::onRootRequest(AsyncWebServerRequest *request) {
     file.close();
 
     // Fill HTML placeholders
-    html.replace("{{ssid}}", config->ssid);
-    html.replace("{{pwd}}", config->pwd.load() != "" ? "******" : "");
-    html.replace("{{pwd_exists}}", config->pwd.load() != "" ? "1" : "0");
+    html.replace("{{ssid}}", htmlEscape(config->ssid.load()));
+    html.replace("{{pwd}}", htmlEscape(config->pwd.load()));
     html.replace("{{sec}}", String(config->displayDuration));
-    html.replace("{{weatherApiKey}}", config->weatherApiKey.load() != "" ? "******" : "");
-    html.replace("{{weatherApiKey_exists}}", config->weatherApiKey.load() != "" ? "1" : "0");
-    html.replace("{{weatherCity}}", config->weatherCity);
-    html.replace("{{timezoneName}}", String(config->timezone));
+    html.replace("{{weatherApiKeyPlaceholder}}", config->weatherApiKey.load() != "" ? "Saved (leave blank to keep)" : "Enter API key");
+    html.replace("{{weatherCity}}", htmlEscape(config->weatherCity.load()));
+    html.replace("{{timezoneOptions}}", buildTimezoneOptions(config->timezone.load()));
     html.replace("{{brightness}}", String(config->brightness));
     html.replace("{{totalBytes}}", String(SPIFFS.totalBytes() / 1024));
     html.replace("{{usedBytes}}", String(SPIFFS.usedBytes() / 1024));
@@ -145,28 +144,34 @@ void WebService::onSaveRequest(AsyncWebServerRequest *request) const {
 
     auto *settings = &Settings::instance();
 
-    settings->ssid = request->getParam("ssid", true)->value();
-
-    String newPwd = request->getParam("pwd", true)->value();
-    bool pwdExists = request->getParam("pwd_exists", true)->value() == "1";
-    if (!pwdExists || newPwd != "******") {
-        settings->pwd = newPwd;
+    if (request->hasParam("ssid", true)) {
+        settings->ssid = request->getParam("ssid", true)->value();
+    }
+    // The password field always contains the real saved password (masked in the
+    // browser until "Show WiFi password" is checked), so save it verbatim.
+    if (request->hasParam("pwd", true)) {
+        settings->pwd = request->getParam("pwd", true)->value();
     }
 
     settings->displayDuration = getIntParam(request, "sec", 30, 1);
 
-    // Weather
-    String newApiKey = request->getParam("weatherApiKey", true)->value();
-    bool apiKeyExists = request->getParam("weatherApiKey_exists", true)->value() == "1";
-    if (!apiKeyExists || newApiKey != "******") {
-        settings->weatherApiKey = newApiKey;
+    // Weather API key is never echoed back to the browser; leave blank to keep it.
+    if (request->hasParam("weatherApiKey", true)) {
+        const String newApiKey = request->getParam("weatherApiKey", true)->value();
+        if (!newApiKey.isEmpty()) {
+            settings->weatherApiKey = newApiKey;
+        }
     }
 
-    settings->weatherCity = request->getParam("weatherCity", true)->value();
+    if (request->hasParam("weatherCity", true)) {
+        settings->weatherCity = request->getParam("weatherCity", true)->value();
+    }
 
     auto oldTimezone = settings->timezone.load();
     auto oldBrightness = settings->brightness.load();
-    settings->timezone = request->getParam("timezoneName", true)->value();
+    if (request->hasParam("timezoneName", true)) {
+        settings->timezone = request->getParam("timezoneName", true)->value();
+    }
     settings->brightness = getIntParam(request, "brightness", 0, 0, 255);
 
     if (oldTimezone != settings->timezone.load()) {
@@ -448,4 +453,62 @@ String WebService::getImagesList() {
 
 String WebService::getCheckedAttribute(const bool isChecked) {
     return isChecked ? "checked" : "";
+}
+
+String WebService::htmlEscape(const String& input) {
+    String out;
+    out.reserve(input.length() + 8);
+    for (size_t i = 0; i < input.length(); ++i) {
+        switch (input[i]) {
+            case '&': out += "&amp;"; break;
+            case '<': out += "&lt;"; break;
+            case '>': out += "&gt;"; break;
+            case '"': out += "&quot;"; break;
+            case '\'': out += "&#39;"; break;
+            default: out += input[i]; break;
+        }
+    }
+    return out;
+}
+
+String WebService::buildTimezoneOptions(const String& current) {
+    String options;
+    options.reserve(8192);
+
+    const char* openGroup = nullptr;
+    bool selected = false;
+
+    for (const auto& option : kTimezoneOptions) {
+        if (openGroup == nullptr || strcmp(option.group, openGroup) != 0) {
+            if (openGroup != nullptr) {
+                options += "</optgroup>";
+            }
+            options += "<optgroup label=\"" + htmlEscape(String(option.group)) + "\">";
+            openGroup = option.group;
+        }
+
+        const bool isSelected = !selected && current == option.value;
+        if (isSelected) {
+            selected = true;
+        }
+        options += "<option value=\"" + htmlEscape(String(option.value)) + "\"";
+        if (isSelected) {
+            options += " selected";
+        }
+        options += ">" + htmlEscape(String(option.label)) + "</option>";
+    }
+    if (openGroup != nullptr) {
+        options += "</optgroup>";
+    }
+
+    if (!selected) {
+        if (!current.isEmpty()) {
+            const String escaped = htmlEscape(current);
+            options = "<option value=\"" + escaped + "\" selected>Custom / current: " + escaped + "</option>" + options;
+        } else {
+            options = "<option value=\"\" selected disabled>Select a timezone...</option>" + options;
+        }
+    }
+
+    return options;
 }

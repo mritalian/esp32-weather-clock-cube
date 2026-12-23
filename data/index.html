@@ -17,9 +17,8 @@
                     <label for="ssid">WiFi SSID*</label>
                     <input type="text" id="ssid" name="ssid" value="{{ssid}}" required autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
 
-                    <label for="pwd">WiFi Password*</label>
+                    <label for="pwd">WiFi Password</label>
                     <input type="password" id="pwd" name="pwd" value="{{pwd}}" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
-                    <input type="hidden" name="pwd_exists" value="{{pwd_exists}}">
                     <label class="show-password-toggle" for="showPwd">
                         <input type="checkbox" id="showPwd" onchange="togglePasswordVisibility('pwd', this.checked)">
                         Show WiFi password
@@ -29,14 +28,15 @@
                     <input type="number" id="sec" name="sec" min="1" value="{{sec}}" required>
 
                     <label for="weatherApiKey">OpenWeatherMap API Key (Free one call API 2.5)</label>
-                    <input type="password" id="weatherApiKey" name="weatherApiKey" value="{{weatherApiKey}}">
-                    <input type="hidden" name="weatherApiKey_exists" value="{{weatherApiKey_exists}}">
+                    <input type="password" id="weatherApiKey" name="weatherApiKey" value="" placeholder="{{weatherApiKeyPlaceholder}}" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
 
                     <label for="weatherCity">City</label>
                     <input type="text" id="weatherCity" name="weatherCity" value="{{weatherCity}}">
 
-                    <label for="timezoneName">Timezone Identifier <a href="https://github.com/nayarsystems/posix_tz_db/blob/master/zones.json" target="_blank">(TZ format)</a></label>
-                    <input type="text" id="timezoneName" name="timezoneName" value="{{timezoneName}}">
+                    <label for="timezoneName">Timezone</label>
+                    <select id="timezoneName" name="timezoneName" required>
+                        {{timezoneOptions}}
+                    </select>
 
                     <label for="brightness">Screen Brightness (0-255)</label>
                     <div class="slider-container">

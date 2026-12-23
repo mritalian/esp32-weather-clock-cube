@@ -67,6 +67,18 @@ extern lv_font_t * montserrat_48_c_array;
 
 extern lv_font_t * montserrat_60_c_array;
 
+extern lv_font_t * montserrat_bold_96_c_array;
+
+extern lv_font_t * montserrat_bold_56_c_array;
+
+extern lv_font_t * montserrat_bold_28_c_array;
+
+extern lv_font_t * montserrat_semibold_22_c_array;
+
+extern lv_font_t * montserrat_semibold_20_c_array;
+
+extern lv_font_t * montserrat_semibold_14_c_array;
+
 /*----------------
  * Images
  *----------------*/

@@ -27,6 +27,10 @@ class Preferences;
     STRING(weatherApiKey, "") \
     STRING(weatherCity, "") \
     STRING(weatherIcon, "") \
+    STRING(weatherDesc, "") \
+    FLOAT(weatherFeels, 0.0f) \
+    FLOAT(weatherWind, 0.0f) \
+    INT(weatherPress, 0) \
     STRING(weatherDay, "") \
     FLOAT(weatherHumidity, 0.0f) \
     FLOAT(weatherTempDay, 0.0f) \

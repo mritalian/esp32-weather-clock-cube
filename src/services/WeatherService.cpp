@@ -80,6 +80,10 @@ String WeatherService::currentLocalDate(const int dayOffset) {
                 Settings::instance().weatherTempDay = doc["main"]["temp"] | 0.0f;
                 Settings::instance().weatherHumidity = doc["main"]["humidity"] | 0.0f;
                 Settings::instance().weatherIcon = doc["weather"][0]["icon"].as<String>();
+                Settings::instance().weatherDesc = doc["weather"][0]["description"].as<String>();
+                Settings::instance().weatherFeels = doc["main"]["feels_like"] | 0.0f;
+                Settings::instance().weatherWind = (doc["wind"]["speed"] | 0.0f) * 3.6f;
+                Settings::instance().weatherPress = doc["main"]["pressure"] | 0;
             } else {
                 LOG_ERROR("JSON parse error (current)");
             }

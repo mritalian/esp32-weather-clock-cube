@@ -95,5 +95,58 @@
 			range="0x20-0x7f"
 			symbols="&#xB0;"
 		/>
+		<bin
+			name="montserrat_bold_96_c_array"
+			as_file="false"
+			bpp="4"
+			src_path="fonts/Montserrat_Bold.ttf"
+			size="96"
+			range="0x30-0x3a"
+		/>
+		<bin
+			name="montserrat_bold_56_c_array"
+			as_file="false"
+			bpp="4"
+			src_path="fonts/Montserrat_Bold.ttf"
+			size="56"
+			range="0x2d-0x39"
+			symbols="&#xB0;"
+		/>
+		<bin
+			name="montserrat_bold_28_c_array"
+			as_file="false"
+			bpp="4"
+			src_path="fonts/Montserrat_Bold.ttf"
+			size="28"
+			range="0x25-0x3a"
+			symbols="&#xB0;"
+		/>
+		<bin
+			name="montserrat_semibold_22_c_array"
+			as_file="false"
+			bpp="4"
+			src_path="fonts/Montserrat_SemiBold.ttf"
+			size="22"
+			range="0x20-0x7f"
+			symbols="&#xB0;"
+		/>
+		<bin
+			name="montserrat_semibold_20_c_array"
+			as_file="false"
+			bpp="4"
+			src_path="fonts/Montserrat_SemiBold.ttf"
+			size="20"
+			range="0x20-0x7f"
+			symbols="&#xB0;"
+		/>
+		<bin
+			name="montserrat_semibold_14_c_array"
+			as_file="false"
+			bpp="4"
+			src_path="fonts/Montserrat_SemiBold.ttf"
+			size="14"
+			range="0x20-0x7f"
+			symbols="&#xB0;"
+		/>
 	</fonts>
 </globals>

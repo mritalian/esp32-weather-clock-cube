@@ -45,7 +45,34 @@ esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 .pio/build/esp32-s
 ```
 
 (On Linux make sure your user is in the `dialout` group or has access to
-`/dev/ttyACM0`.) After flashing, the board starts the `ESP32_AP` setup hotspot.
+`/dev/ttyACM0`.) The merged image pads to the full 16 MB flash (mostly `0xFF`),
+so flashing it erases the NVS partition and all saved settings. Use it for
+first-time provisioning or recovery only.
+
+### Updating firmware without re-provisioning
+
+WiFi credentials, weather settings, timezone and brightness are stored in NVS
+at `0x9000`. To keep them across a USB firmware update, flash only the app
+(and `spiffs.bin` at `0x910000` when the web UI or icons changed):
+
+```
+# firmware only (preserves NVS + SPIFFS)
+esptool.py --chip esp32s3 --port /dev/ttyACM0 --baud 460800 \
+  write_flash 0x10000 .pio/build/esp32-s3-devkitm-1/firmware.bin
+
+# firmware + web UI/assets (still preserves NVS at 0x9000)
+esptool.py --chip esp32s3 --port /dev/ttyACM0 --baud 460800 \
+  write_flash 0x10000 .pio/build/esp32-s3-devkitm-1/firmware.bin \
+              0x910000 .pio/build/esp32-s3-devkitm-1/spiffs.bin
+```
+
+Web OTA updates via `http://<ip>/update` also update only the app and preserve
+NVS. The API key is never echoed back into the web page; leave its field blank
+to keep the existing key. The WiFi password is populated in the password field
+(masked until "Show WiFi password" is checked), so saving the page never writes
+a masked placeholder.
+
+After the initial flash (or recovery), the board starts the `ESP32_AP` setup hotspot.
 Its 12-character password is randomized on each boot and shown on the display
 together with a scannable WiFi join QR code. Join the network (or scan the QR
 code); phones and laptops should automatically open the setup page via the

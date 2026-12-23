@@ -18,4 +18,10 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_32_c_array_data.c
   ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_30_c_array_data.c
   ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_48_c_array_data.c
-  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_60_c_array_data.c)
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_60_c_array_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_bold_96_c_array_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_bold_56_c_array_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_bold_28_c_array_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_semibold_22_c_array_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_semibold_20_c_array_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/montserrat_semibold_14_c_array_data.c)

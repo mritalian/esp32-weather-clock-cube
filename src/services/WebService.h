@@ -53,6 +53,8 @@ private:
 
     static String getImagesList();
     static String getCheckedAttribute(bool isChecked);
+    static String htmlEscape(const String& input);
+    static String buildTimezoneOptions(const String& current);
 };
 
 #endif // WEBINTERFACE_H
