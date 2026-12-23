@@ -16,6 +16,8 @@ class NetworkService final : public Task<4096, Priority::Background> {
 public:
     static bool isConnected();
     static bool isInApMode();
+    static const char* getApSsid();
+    static const String& getApPassword();
     static String getApIpString();
     static String getStaIpString();
 

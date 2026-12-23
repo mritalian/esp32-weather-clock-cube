@@ -20,9 +20,9 @@
 #define TFT_BL 45
 #define TFT_BL_PWM_CHANNEL 0
 
-// AP WiFi mode
+// AP WiFi mode (password is generated randomly at boot and shown on screen)
 #define DEFAULT_SSID "ESP32_AP"
-#define DEFAULT_PASSWORD "admin1234"
+#define AP_PASSWORD_LENGTH 12
 
 // SNTP
 #define SNTP_SERVER "pool.ntp.org"

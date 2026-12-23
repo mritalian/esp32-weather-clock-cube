@@ -47,6 +47,7 @@ LoadingScreen::LoadingScreen(const String& message) {
     text = lv_label_create(column_0);
     lv_obj_set_name(text, "text");
     lv_obj_set_width(text, lv_pct(100));
+    lv_obj_set_style_pad_hor(text, 16, 0);
     lv_label_set_text(text, message.c_str());
     lv_obj_set_style_text_font(text, montserrat_22_c_array, 0);
     lv_obj_add_style(text, &label_white_center, 0);

@@ -7,6 +7,7 @@
 #include <esp_wifi.h>
 #include <esp_event.h>
 #include <esp_netif.h>
+#include <esp_random.h>
 #include <string>
 #include <lwip/ip4_addr.h>
 
@@ -19,6 +20,23 @@
 
 constexpr auto WIFI_TIMEOUT = 25000;
 constexpr int WIFI_CONNECT_MAX_ATTEMPTS = 15;
+
+namespace {
+// 32 unambiguous uppercase letters/digits (no 0/O, 1/I) -> uniform mapping from esp_random()
+constexpr char AP_PASSWORD_ALPHABET[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+constexpr size_t AP_PASSWORD_ALPHABET_SIZE = sizeof(AP_PASSWORD_ALPHABET) - 1;
+static_assert(AP_PASSWORD_ALPHABET_SIZE == 32, "AP password alphabet size must divide 2^32 evenly");
+
+String generateApPassword() {
+    String password;
+    password.reserve(AP_PASSWORD_LENGTH);
+    for (int i = 0; i < AP_PASSWORD_LENGTH; ++i) {
+        password += AP_PASSWORD_ALPHABET[esp_random() % AP_PASSWORD_ALPHABET_SIZE];
+    }
+    return password;
+}
+}
+
 bool NetworkService::s_isConnected = false;
 bool NetworkService::s_isInApMode = false;
 
@@ -28,6 +46,15 @@ bool NetworkService::isConnected() {
 
 bool NetworkService::isInApMode() {
     return s_isInApMode;
+}
+
+const char* NetworkService::getApSsid() {
+    return DEFAULT_SSID;
+}
+
+const String& NetworkService::getApPassword() {
+    static const String password = generateApPassword();
+    return password;
 }
 
 void NetworkService::wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data) {
@@ -136,16 +163,20 @@ void NetworkService::ip_event_handler(void* arg, esp_event_base_t event_base, in
 }
 
 void NetworkService::enterAPMode() {
+    const char* ssid = getApSsid();
+    const String& password = getApPassword();
+
     wifi_config_t ap_config = {};
-    strncpy(reinterpret_cast<char *>(ap_config.ap.ssid), DEFAULT_SSID, sizeof(ap_config.ap.ssid));
-    strncpy(reinterpret_cast<char *>(ap_config.ap.password), DEFAULT_PASSWORD, sizeof(ap_config.ap.password));
-    ap_config.ap.ssid_len = strlen(DEFAULT_SSID);
+    strncpy(reinterpret_cast<char *>(ap_config.ap.ssid), ssid, sizeof(ap_config.ap.ssid));
+    strncpy(reinterpret_cast<char *>(ap_config.ap.password), password.c_str(), sizeof(ap_config.ap.password));
+    ap_config.ap.ssid_len = strlen(ssid);
     ap_config.ap.max_connection = 4;
     ap_config.ap.authmode = WIFI_AUTH_WPA_WPA2_PSK;
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap_config));
     ESP_ERROR_CHECK(esp_wifi_start());
     s_isInApMode = true;
+    LOG_INFO("AP mode started: SSID=%s (password shown on display)", ssid);
     EventBus::instance().publish<NET_ApCreatedEvent>();
 }
 

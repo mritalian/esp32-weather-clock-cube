@@ -8,7 +8,7 @@ This fork ports [Timschneeb/esp32-weather-clock-cube](https://github.com/Timschn
   - MOSI 11, SCLK 12, CS 10, DC 46, RST -1, backlight GPIO 45 (active HIGH PWM)
 - **Touch**: FT6336U capacitive touch over I2C (SDA 16, SCL 15, RST 18, INT 17); tap toggles display sleep
 - **MCU/flash**: ESP32-S3-WROOM-1-N16R8 (16 MB flash, 8 MB OPI PSRAM)
-- **UI**: rebuilt clock/weather layout for 320×480 with a 60 px clock, 48 px temperature/humidity and 28 px min/max labels
+- **UI**: rebuilt clock/weather layout for 320×480 with a 60 px clock, 48 px temperature/humidity and 28 px min/max labels; WiFi setup screen with QR code and per-boot random AP password
 - **Firmware**: full upstream feature set (OpenWeatherMap clock/weather, web UI at `http://<ip>/`, image/message/keepalive HTTP API, OTA update)
 
 The original GeekMagic-S3 240×240 pinout is available in the `upstream` Git remote if needed.
@@ -22,8 +22,8 @@ The original GeekMagic-S3 240×240 pinout is available in the `upstream` Git rem
 - Can show text messages as an overlay by calling the `/show_message?msg=<text>&duration=<time_in_ms>` endpoint
 - Synchronizes its power state with your computer (remote device must call `/keepalive` endpoint at least every <5 minutes to stay on)
 - Clock and weather display using OpenWeatherMap API, including temperature, humidity, min/max temperature
-- Web configuration UI: WiFi, MQTT, weather API key, display settings, etc.
-- Falls back to AP mode if WiFi is not configured or unavailable
+- Web configuration UI: WiFi, weather API key, display settings, etc.
+- Falls back to AP mode if WiFi is not configured or unavailable: the display shows a WiFi join QR code and the `ESP32_AP` password, which is randomly generated on every boot
 
 ## Build
 
@@ -44,9 +44,13 @@ esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 .pio/build/esp32-s
 ```
 
 (On Linux make sure your user is in the `dialout` group or has access to
-`/dev/ttyACM0`.) After flashing, connect to the `ESP32_AP` WiFi network
-(password `admin1234`) or configure WiFi via the web UI / NVS; then set city,
-OpenWeatherMap API key and timezone on the web console.
+`/dev/ttyACM0`.) After flashing, the board starts the `ESP32_AP` setup hotspot.
+Its 12-character password is randomized on each boot and shown on the display
+together with a scannable WiFi join QR code. Join the network (or scan the QR
+code), open `http://192.168.4.1`, and set your WiFi credentials (2.4 GHz), city,
+OpenWeatherMap API key and timezone, then reboot. While connecting to a saved
+network the display shows its name; if the connection fails it falls back to
+the setup screen with a fresh AP password.
 ### UI development
 
 When adding or changing XML markup files in `lib/gui`, you must re-generate the C sources in that folder using [LVGL-Editor](https://lvgl.io/editor) or their CLI.

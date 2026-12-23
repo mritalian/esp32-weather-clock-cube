@@ -112,8 +112,17 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
 
     // changeScreen(std::unique_ptr<Screen>(new DebugScreen()), 0);
 
-    if (!NetworkService::isConnected()) {
-        changeScreen(std::unique_ptr<Screen>(new LoadingScreen("Connecting...")), 0);
+    // Check the current network state instead of relying solely on events, because the
+    // network task may already have entered AP mode before we subscribed to the event bus.
+    if (NetworkService::isInApMode()) {
+        changeScreen(std::unique_ptr<Screen>(new ApModeScreen()), 0);
+    } else if (!NetworkService::isConnected()) {
+        const String savedSsid = Settings::instance().ssid.load();
+        if (savedSsid.length() > 0) {
+            changeScreen(std::unique_ptr<Screen>(new LoadingScreen("Connecting to\n" + savedSsid + "...")), 0);
+        } else {
+            changeScreen(std::unique_ptr<Screen>(new LoadingScreen("Starting WiFi setup...")), 0);
+        }
     } else {
         changeScreen(std::unique_ptr<Screen>(new ClockScreen()), 0);
     }
@@ -122,7 +131,8 @@ void DisplayService::showOverlay(const String& message, const unsigned long dura
         if (EventPtr event = EventBus::tryReceive(displayEventQueue); event != nullptr) {
             switch (event->id()) {
                 case EventId::NET_ApCreated:
-                    changeScreen(std::unique_ptr<Screen>(new ApModeScreen()), 60);
+                    // Keep the setup screen visible for as long as the AP is active
+                    changeScreen(std::unique_ptr<Screen>(new ApModeScreen()), 0);
                     break;
                 case EventId::NET_StaConnected:
                     // Wait for SNTP time sync if not done yet
